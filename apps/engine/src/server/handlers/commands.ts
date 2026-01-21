@@ -16,6 +16,7 @@ import type {
   KnowledgeMovePayload,
   CheckpointCreatePayload,
   PhaseAdvancePayload,
+  ConfigUpdateUIPayload,
 } from '@nexus/shared';
 import {
   generateMessageId,
@@ -111,6 +112,9 @@ export async function handleCommand(
       case 'planner:terminate':
         return handlePlannerTerminate(engine, request);
 
+      case 'config:updateUI':
+        return handleConfigUpdateUI(engine, request as CommandRequest<ConfigUpdateUIPayload>);
+
       default:
         return {
           type: 'command:response',
@@ -137,12 +141,19 @@ async function handleChatPost(
   const messageId = generateMessageId();
 
   const eventType = target ? 'MessagePosted' : 'HumanMessagePosted';
-  await engine.appendEvent(eventType, { kind: 'human', id: 'user' }, {
+  const actor = { kind: 'human' as const, id: 'user' };
+  await engine.appendEvent(eventType, actor, {
     messageId,
     content,
     target,
     replyTo,
   });
+
+  // Route message to agents if targeted
+  const messageRouter = engine.getMessageRouter();
+  if (messageRouter && target) {
+    await messageRouter.routeMessage(content, target, actor);
+  }
 
   return {
     type: 'command:response',
@@ -294,6 +305,23 @@ async function handleTaskAssign(
     taskId,
     agentId,
   });
+
+  // Notify the agent about the task assignment
+  const agentManager = engine.getAgentManager();
+  if (agentManager?.hasAgent(agentId)) {
+    // Get task details for the notification
+    const views = await engine.getViews();
+    const task = views.tasks.find((t) => t.taskId === taskId);
+    const taskTitle = task?.title || taskId;
+
+    // Send notification to the agent's terminal
+    const notification = `[NEXUS_TASK_ASSIGNED] Task "${taskTitle}" (${taskId}) has been assigned to you.\n`;
+    try {
+      await agentManager.writeInput(agentId, notification);
+    } catch {
+      // Ignore errors - agent may have terminated between check and write
+    }
+  }
 
   return {
     type: 'command:response',
@@ -1237,6 +1265,38 @@ async function handlePlannerTerminate(
       requestId: request.requestId,
       success: false,
       error: String(error),
+    };
+  }
+}
+
+async function handleConfigUpdateUI(
+  engine: Engine,
+  request: CommandRequest<ConfigUpdateUIPayload>
+): Promise<CommandResponse> {
+  const configManager = engine.getConfigManager();
+  if (!configManager) {
+    return {
+      type: 'command:response',
+      requestId: request.requestId,
+      success: false,
+      error: 'Config manager not available',
+    };
+  }
+
+  try {
+    const updated = await configManager.updateUIConfig(request.payload.updates);
+    return {
+      type: 'command:response',
+      requestId: request.requestId,
+      success: true,
+      data: { config: updated },
+    };
+  } catch (error) {
+    return {
+      type: 'command:response',
+      requestId: request.requestId,
+      success: false,
+      error: `Failed to update UI config: ${error}`,
     };
   }
 }

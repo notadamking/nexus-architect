@@ -56,51 +56,47 @@ export const FleetConfigSchema = z.object({
 });
 export type FleetConfig = z.infer<typeof FleetConfigSchema>;
 
-// UI configuration schema
-export const FocusModeConfigSchema = z.object({
-  name: z.string(),
-  centerPanel: z.enum(['map', 'workspace', 'timeline']),
-  leftPanelCollapsed: z.boolean().default(false),
-  rightPanelCollapsed: z.boolean().default(false),
-  bottomPanelExpanded: z.boolean().default(false),
-  emphasis: z.array(z.string()).default([]),
-});
-export type FocusModeConfig = z.infer<typeof FocusModeConfigSchema>;
-
+// UI configuration schema - persists UI state across sessions
 export const UIConfigSchema = z.object({
-  defaultFocusMode: z.enum(['plan', 'execute', 'debug']).default('execute'),
-  focusModes: z.object({
-    plan: FocusModeConfigSchema.default({
-      name: 'Plan',
-      centerPanel: 'map',
-      leftPanelCollapsed: false,
-      rightPanelCollapsed: false,
-      bottomPanelExpanded: false,
-      emphasis: ['tasks', 'plan'],
-    }),
-    execute: FocusModeConfigSchema.default({
-      name: 'Execute',
-      centerPanel: 'workspace',
-      leftPanelCollapsed: false,
-      rightPanelCollapsed: false,
-      bottomPanelExpanded: false,
-      emphasis: ['agents', 'tasks'],
-    }),
-    debug: FocusModeConfigSchema.default({
-      name: 'Debug',
-      centerPanel: 'workspace',
-      leftPanelCollapsed: true,
-      rightPanelCollapsed: true,
-      bottomPanelExpanded: true,
-      emphasis: ['timeline', 'diffs'],
-    }),
+  // Panel states
+  panels: z.object({
+    leftCollapsed: z.boolean().default(false),
+    rightCollapsed: z.boolean().default(false),
+    timelineExpanded: z.boolean().default(false),
   }).default({}),
-  atAllThreshold: z.number().default(2),
+
+  // Layout dimensions
   layout: z.object({
     leftPanelWidth: z.number().default(250),
-    rightPanelWidth: z.number().default(350),
+    rightPanelWidth: z.number().default(360),
     bottomPanelHeight: z.number().default(150),
   }).default({}),
+
+  // View preferences
+  views: z.object({
+    centerView: z.enum(['map', 'workspace', 'file', 'tasks', 'knowledge']).default('workspace'),
+    leftPanelTab: z.enum(['files', 'fleet', 'health', 'vcs']).default('fleet'),
+  }).default({}),
+
+  // Tasks view state
+  tasksView: z.object({
+    viewMode: z.enum(['table', 'kanban']).default('table'),
+    sortField: z.enum(['title', 'status', 'priority', 'createdAt', 'assignedTo']).default('createdAt'),
+    sortDirection: z.enum(['asc', 'desc']).default('desc'),
+  }).default({}),
+
+  // Selected items (for restoring context)
+  selections: z.object({
+    agentId: z.string().nullable().default(null),
+    channelId: z.string().nullable().default(null),
+  }).default({}),
+
+  // Open files (paths only - content is loaded on demand)
+  openFilePaths: z.array(z.string()).default([]),
+  activeFilePath: z.string().nullable().default(null),
+
+  // Behavior settings
+  atAllThreshold: z.number().default(2),
 });
 export type UIConfig = z.infer<typeof UIConfigSchema>;
 

@@ -181,6 +181,8 @@ async function handleMessage(
       const views = await engine.getViews();
       const lastSeq = await engine.getLastSeq();
       const schemaVersion = await engine.getSchemaVersionStatus();
+      const configManager = engine.getConfigManager();
+      const config = configManager?.getAll();
       const response: HydrationResponse = {
         type: 'hydrate:response',
         requestId: message.requestId,
@@ -188,6 +190,7 @@ async function handleMessage(
         lastSeq,
         views,
         schemaVersion: schemaVersion ?? undefined,
+        config,
       };
       socket.send(JSON.stringify(response));
       break;

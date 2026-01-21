@@ -14,6 +14,7 @@ export function useWebSocket() {
   const setWebSocket = useStore((s) => s.setWebSocket);
   const setViews = useStore((s) => s.setViews);
   const setHydrated = useStore((s) => s.setHydrated);
+  const setConfig = useStore((s) => s.setConfig);
   const processEvent = useStore((s) => s.processEvent);
   const addTimelineEvent = useStore((s) => s.addTimelineEvent);
 
@@ -31,6 +32,10 @@ export function useWebSocket() {
         case 'hydrate:response': {
           const response = message as HydrationResponse;
           console.log('Hydration response received:', response.lastSeq);
+          // Set config first so it's available when setViews applies UI state
+          if (response.config) {
+            setConfig(response.config);
+          }
           setViews(response.views, response.lastSeq, response.schemaVersion);
           setHydrated(true);
           break;
@@ -56,7 +61,7 @@ export function useWebSocket() {
           break;
       }
     },
-    [setClientId, setRunId, setViews, setHydrated, processEvent, addTimelineEvent]
+    [setClientId, setRunId, setViews, setHydrated, setConfig, processEvent, addTimelineEvent]
   );
 
   const connect = useCallback(() => {

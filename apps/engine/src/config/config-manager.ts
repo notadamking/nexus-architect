@@ -133,6 +133,31 @@ export class ConfigManager {
     };
   }
 
+  async updateUIConfig(updates: Partial<UIConfig>): Promise<UIConfig> {
+    // Deep merge updates with current config
+    const merged = {
+      ...this.uiConfig,
+      panels: { ...this.uiConfig.panels, ...updates.panels },
+      layout: { ...this.uiConfig.layout, ...updates.layout },
+      views: { ...this.uiConfig.views, ...updates.views },
+      tasksView: { ...this.uiConfig.tasksView, ...updates.tasksView },
+      selections: { ...this.uiConfig.selections, ...updates.selections },
+      openFilePaths: updates.openFilePaths ?? this.uiConfig.openFilePaths,
+      activeFilePath: updates.activeFilePath !== undefined ? updates.activeFilePath : this.uiConfig.activeFilePath,
+      atAllThreshold: updates.atAllThreshold ?? this.uiConfig.atAllThreshold,
+    };
+
+    const validated = UIConfigSchema.parse(merged);
+    this.uiConfig = validated;
+
+    await writeFile(
+      join(this.configDir, 'ui.json'),
+      JSON.stringify(validated, null, 2)
+    );
+
+    return this.uiConfig;
+  }
+
   /**
    * Get the expected schema version from the shared package
    */

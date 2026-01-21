@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { useStore, OpenFile } from "../../store";
+import { useStore, OpenFile, CenterView } from "../../store";
 import { AgentTerminal } from "../agents/AgentTerminal";
 import { ConfirmDialog } from "../common/ConfirmDialog";
 import { Tooltip } from "../common/Tooltip";
@@ -25,6 +25,14 @@ import {
   BookOpen,
 } from "lucide-react";
 
+// Keyboard shortcut mapping: Cmd/Ctrl + number -> view
+const VIEW_SHORTCUTS: Record<string, CenterView> = {
+  '1': 'map',
+  '2': 'workspace',
+  '3': 'tasks',
+  '4': 'knowledge',
+};
+
 export function CenterStage() {
   const agents = useStore((s) => s.views.agents);
   const openFiles = useStore((s) => s.views.openFiles);
@@ -46,18 +54,65 @@ export function CenterStage() {
 
   const runningAgents = agents.filter((a) => a.status === "running");
 
-  // Auto-switch to Workspace when fleet panel is opened
+  // Track if this is the initial render to avoid overriding persisted state
+  const initialRenderRef = useRef(true);
+  const prevOpenFilesCountRef = useRef(openFiles.length);
+
+  // Mark initial render as done after first effect cycle
   useEffect(() => {
+    // Wait a tick to let hydration-triggered changes settle
+    const timeout = setTimeout(() => {
+      initialRenderRef.current = false;
+      prevOpenFilesCountRef.current = openFiles.length;
+    }, 100);
+    return () => clearTimeout(timeout);
+  }, []);
+
+  // Keyboard shortcuts for view switching (Cmd/Ctrl + 1-4)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Only respond to Cmd (Mac) or Ctrl (Windows/Linux) + number
+      const isMod = e.metaKey || e.ctrlKey;
+      if (!isMod) return;
+
+      // Don't intercept if user is typing in an input/textarea
+      const target = e.target as HTMLElement;
+      if (
+        target.tagName === 'INPUT' ||
+        target.tagName === 'TEXTAREA' ||
+        target.isContentEditable
+      ) {
+        return;
+      }
+
+      const targetView = VIEW_SHORTCUTS[e.key];
+      if (targetView) {
+        e.preventDefault();
+        setView(targetView);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [setView]);
+
+  // Auto-switch to Workspace when fleet panel is opened (skip on initial load)
+  useEffect(() => {
+    if (initialRenderRef.current) return;
     if (leftPanelTab === "fleet" && !leftPanelCollapsed) {
       setView("workspace");
     }
-  }, [leftPanelTab, leftPanelCollapsed]);
+  }, [leftPanelTab, leftPanelCollapsed, setView]);
 
+  // Auto-switch to file view when NEW files are opened (skip on initial load/restore)
   useEffect(() => {
-    if (openFiles.length > 0) {
+    if (initialRenderRef.current) return;
+    // Only switch if files were added (not on initial load from config)
+    if (openFiles.length > prevOpenFilesCountRef.current) {
       setView("file");
     }
-  }, [openFiles.length]);
+    prevOpenFilesCountRef.current = openFiles.length;
+  }, [openFiles.length, setView]);
 
   const handleCloseFileTab = (path: string) => {
     const file = openFiles.find((f) => f.path === path);
@@ -132,67 +187,75 @@ export function CenterStage() {
       <div className="flex items-center h-[56px] px-5 border-b border-border-subtle bg-bg-secondary/60 backdrop-blur-sm shrink-0 z-10">
         <div className="flex items-center gap-2 overflow-x-auto flex-1 min-w-0 scrollbar-thin scrollbar-thumb-border-subtle scrollbar-track-transparent py-2">
           {/* Plan Map Tab */}
-          <button
-            className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
-              view === "map"
-                ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
-                : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
-            }`}
-            onClick={() => setView("map")}
-          >
-            <Map size={16} />
-            <span>Plan Map</span>
-          </button>
+          <Tooltip content="Plan Map (⌘1)" position="bottom">
+            <button
+              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
+                view === "map"
+                  ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
+                  : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+              }`}
+              onClick={() => setView("map")}
+            >
+              <Map size={16} />
+              <span>Plan Map</span>
+            </button>
+          </Tooltip>
 
           {/* Workspace Tab */}
-          <button
-            className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
-              view === "workspace"
-                ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
-                : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
-            }`}
-            onClick={() => setView("workspace")}
-          >
-            <Terminal size={16} />
-            <span>Workspace</span>
-            {runningAgents.length > 0 && (
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                  view === "workspace"
-                    ? "bg-white/25 text-white"
-                    : "bg-emerald/15 text-emerald"
-                }`}
-              >
-                {runningAgents.length}
-              </span>
-            )}
-          </button>
+          <Tooltip content="Workspace (⌘2)" position="bottom">
+            <button
+              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
+                view === "workspace"
+                  ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
+                  : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+              }`}
+              onClick={() => setView("workspace")}
+            >
+              <Terminal size={16} />
+              <span>Workspace</span>
+              {runningAgents.length > 0 && (
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                    view === "workspace"
+                      ? "bg-white/25 text-white"
+                      : "bg-emerald/15 text-emerald"
+                  }`}
+                >
+                  {runningAgents.length}
+                </span>
+              )}
+            </button>
+          </Tooltip>
 
           {/* Tasks Tab */}
-          <button
-            className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
-              view === "tasks"
-                ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
-                : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
-            }`}
-            onClick={() => setView("tasks")}
-          >
-            <ListTodo size={16} />
-            <span>Tasks</span>
-          </button>
+          <Tooltip content="Tasks (⌘3)" position="bottom">
+            <button
+              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
+                view === "tasks"
+                  ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
+                  : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+              }`}
+              onClick={() => setView("tasks")}
+            >
+              <ListTodo size={16} />
+              <span>Tasks</span>
+            </button>
+          </Tooltip>
 
           {/* Knowledge Tab */}
-          <button
-            className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
-              view === "knowledge"
-                ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
-                : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
-            }`}
-            onClick={() => setView("knowledge")}
-          >
-            <BookOpen size={16} />
-            <span>Knowledge</span>
-          </button>
+          <Tooltip content="Knowledge (⌘4)" position="bottom">
+            <button
+              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
+                view === "knowledge"
+                  ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
+                  : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
+              }`}
+              onClick={() => setView("knowledge")}
+            >
+              <BookOpen size={16} />
+              <span>Knowledge</span>
+            </button>
+          </Tooltip>
 
           {/* Separator */}
           {openFiles.length > 0 && (

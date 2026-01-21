@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AnyNexusEvent, PlannerType, TaskStatus, TaskPriority, KnowledgeType } from '../events/types.js';
+import type { AllConfigs, UIConfig } from '../config/types.js';
 
 // WebSocket message types
 export const WsMessageTypeSchema = z.enum([
@@ -68,6 +69,7 @@ export interface HydrationResponse {
   lastSeq: number;
   views: ViewsSnapshot;
   schemaVersion?: SchemaVersionStatus;
+  config?: AllConfigs;
 }
 
 // Event broadcast
@@ -105,7 +107,8 @@ export type CommandType =
   | 'run:stop'
   | 'phase:advance'
   | 'planner:spawn'
-  | 'planner:terminate';
+  | 'planner:terminate'
+  | 'config:updateUI';
 
 export interface CommandRequest<T = unknown> {
   type: 'command:request';
@@ -464,4 +467,8 @@ export interface RunStartPayload {
 
 export interface RunStopPayload {
   reason?: string;
+}
+
+export interface ConfigUpdateUIPayload {
+  updates: Partial<UIConfig>;
 }

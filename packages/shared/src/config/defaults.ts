@@ -69,39 +69,32 @@ export const DEFAULT_FLEET_CONFIG: FleetConfig = {
 };
 
 export const DEFAULT_UI_CONFIG: UIConfig = {
-  defaultFocusMode: 'execute',
-  focusModes: {
-    plan: {
-      name: 'Plan',
-      centerPanel: 'map',
-      leftPanelCollapsed: false,
-      rightPanelCollapsed: false,
-      bottomPanelExpanded: false,
-      emphasis: ['tasks', 'plan'],
-    },
-    execute: {
-      name: 'Execute',
-      centerPanel: 'workspace',
-      leftPanelCollapsed: false,
-      rightPanelCollapsed: false,
-      bottomPanelExpanded: false,
-      emphasis: ['agents', 'tasks'],
-    },
-    debug: {
-      name: 'Debug',
-      centerPanel: 'workspace',
-      leftPanelCollapsed: true,
-      rightPanelCollapsed: true,
-      bottomPanelExpanded: true,
-      emphasis: ['timeline', 'diffs'],
-    },
+  panels: {
+    leftCollapsed: false,
+    rightCollapsed: false,
+    timelineExpanded: false,
   },
-  atAllThreshold: 2,
   layout: {
     leftPanelWidth: 250,
-    rightPanelWidth: 350,
+    rightPanelWidth: 360,
     bottomPanelHeight: 150,
   },
+  views: {
+    centerView: 'workspace',
+    leftPanelTab: 'fleet',
+  },
+  tasksView: {
+    viewMode: 'table',
+    sortField: 'createdAt',
+    sortDirection: 'desc',
+  },
+  selections: {
+    agentId: null,
+    channelId: null,
+  },
+  openFilePaths: [],
+  activeFilePath: null,
+  atAllThreshold: 2,
 };
 
 export const DEFAULT_POLICY_CONFIG: PolicyConfig = {

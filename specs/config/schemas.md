@@ -145,41 +145,96 @@ interface AgentDefinition {
 
 **File:** `.nexus/config/ui.json`
 
-UI layout and focus mode settings.
+Persisted UI state for restoring layout and preferences across sessions.
 
 ```typescript
 interface UIConfig {
-  defaultFocusMode: 'plan' | 'execute' | 'debug'  // Default: "execute"
-  focusModes: {
-    plan: FocusModeConfig
-    execute: FocusModeConfig
-    debug: FocusModeConfig
+  // Panel states
+  panels: {
+    leftCollapsed: boolean           // Default: false
+    rightCollapsed: boolean          // Default: false
+    timelineExpanded: boolean        // Default: false
   }
-  atAllThreshold: number             // @all confirmation threshold (default: 2)
+
+  // Layout dimensions
   layout: {
     leftPanelWidth: number           // Default: 250
-    rightPanelWidth: number          // Default: 350
+    rightPanelWidth: number          // Default: 360
     bottomPanelHeight: number        // Default: 150
   }
-}
 
-interface FocusModeConfig {
-  name: string
-  centerPanel: 'map' | 'workspace' | 'timeline'
-  leftPanelCollapsed: boolean
-  rightPanelCollapsed: boolean
-  bottomPanelExpanded: boolean
-  emphasis: string[]                 // Highlighted elements
+  // View preferences
+  views: {
+    centerView: 'map' | 'workspace' | 'file' | 'tasks' | 'knowledge'  // Default: "workspace"
+    leftPanelTab: 'files' | 'fleet' | 'health' | 'vcs'                // Default: "fleet"
+  }
+
+  // Tasks view state
+  tasksView: {
+    viewMode: 'table' | 'kanban'                                       // Default: "table"
+    sortField: 'title' | 'status' | 'priority' | 'createdAt' | 'assignedTo'  // Default: "createdAt"
+    sortDirection: 'asc' | 'desc'                                      // Default: "desc"
+  }
+
+  // Selected items (for restoring context)
+  selections: {
+    agentId: string | null           // Default: null
+    channelId: string | null         // Default: null
+  }
+
+  // Open files (paths only - content is loaded on demand)
+  openFilePaths: string[]            // Default: []
+  activeFilePath: string | null      // Default: null
+
+  // Behavior settings
+  atAllThreshold: number             // @all confirmation threshold (default: 2)
 }
 ```
 
-### Default Focus Modes
+### Default
 
-| Mode | Center | Left | Right | Bottom | Emphasis |
-|------|--------|------|-------|--------|----------|
-| Plan | map | open | open | collapsed | tasks, plan |
-| Execute | workspace | open | open | collapsed | agents, tasks |
-| Debug | workspace | collapsed | collapsed | expanded | timeline, diffs |
+```json
+{
+  "panels": {
+    "leftCollapsed": false,
+    "rightCollapsed": false,
+    "timelineExpanded": false
+  },
+  "layout": {
+    "leftPanelWidth": 250,
+    "rightPanelWidth": 360,
+    "bottomPanelHeight": 150
+  },
+  "views": {
+    "centerView": "workspace",
+    "leftPanelTab": "fleet"
+  },
+  "tasksView": {
+    "viewMode": "table",
+    "sortField": "createdAt",
+    "sortDirection": "desc"
+  },
+  "selections": {
+    "agentId": null,
+    "channelId": null
+  },
+  "openFilePaths": [],
+  "activeFilePath": null,
+  "atAllThreshold": 2
+}
+```
+
+### Persistence
+
+UI state is automatically persisted when the user makes changes:
+- Panel collapse/expand states
+- Panel widths
+- Active center view
+- Left panel tab selection
+- Tasks view mode and sorting
+- Selected agent and channel
+
+The UI loads persisted state from config on hydration and saves changes with a 1-second debounce.
 
 ---
 
