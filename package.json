@@ -1,0 +1,31 @@
+{
+  "name": "nexus-architect",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first War Room for orchestrating AI coding agents",
+  "scripts": {
+    "dev": "pnpm --filter @nexus/cli nexus dev",
+    "build": "pnpm --filter './packages/*' --filter './apps/*' build",
+    "test": "pnpm -r test",
+    "test:e2e": "pnpm --filter @nexus/engine test:e2e",
+    "lint": "eslint --ext .ts,.tsx .",
+    "typecheck": "tsc -b",
+    "nexus": "pnpm --filter @nexus/cli nexus"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@typescript-eslint/eslint-plugin": "^8.53.1",
+    "@typescript-eslint/parser": "^8.53.1",
+    "eslint": "^8.56.0",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "prettier": "^3.2.0",
+    "typescript": "^5.3.3"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "packageManager": "pnpm@8.15.0"
+}

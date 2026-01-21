@@ -1,0 +1,196 @@
+import { useState, useMemo } from 'react';
+import type { TaskView, TaskStatus, TaskPriority } from '@nexus/shared';
+import { useStore } from '../../store';
+import { TasksToolbar } from './TasksToolbar';
+import { TasksTableView } from './TasksTableView';
+import { TasksKanbanView } from './TasksKanbanView';
+import { TaskEditModal } from './TaskEditModal';
+
+export function TasksView() {
+  const tasks = useStore((s) => s.views.tasks);
+  const { viewMode, sortField, sortDirection, filters } = useStore((s) => s.views.tasksViewState);
+  const sendCommand = useStore((s) => s.sendCommand);
+
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingTask, setEditingTask] = useState<TaskView | null>(null);
+
+  // Filter tasks
+  const filteredTasks = useMemo(() => {
+    let result = [...tasks];
+
+    // Apply status filter
+    if (filters.status && filters.status.length > 0) {
+      result = result.filter((t) => filters.status!.includes(t.status));
+    }
+
+    // Apply priority filter
+    if (filters.priority && filters.priority.length > 0) {
+      result = result.filter((t) => filters.priority!.includes(t.priority ?? 'medium'));
+    }
+
+    // Apply search filter
+    if (filters.searchQuery) {
+      const query = filters.searchQuery.toLowerCase();
+      result = result.filter(
+        (t) =>
+          t.title.toLowerCase().includes(query) ||
+          t.description?.toLowerCase().includes(query) ||
+          t.taskId.toLowerCase().includes(query)
+      );
+    }
+
+    // Sort tasks (for table view)
+    if (viewMode === 'table') {
+      const priorityOrder: Record<TaskPriority, number> = {
+        urgent: 0,
+        high: 1,
+        medium: 2,
+        low: 3,
+      };
+
+      result.sort((a, b) => {
+        let comparison = 0;
+
+        switch (sortField) {
+          case 'title':
+            comparison = a.title.localeCompare(b.title);
+            break;
+          case 'status':
+            comparison = a.status.localeCompare(b.status);
+            break;
+          case 'priority':
+            comparison = priorityOrder[a.priority ?? 'medium'] - priorityOrder[b.priority ?? 'medium'];
+            break;
+          case 'createdAt':
+            comparison = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+            break;
+          case 'assignedTo':
+            comparison = (a.assignedTo ?? '').localeCompare(b.assignedTo ?? '');
+            break;
+        }
+
+        return sortDirection === 'asc' ? comparison : -comparison;
+      });
+    }
+
+    return result;
+  }, [tasks, filters, viewMode, sortField, sortDirection]);
+
+  const handleCreateTask = async (data: {
+    title: string;
+    description: string;
+    acceptanceCriteria: string[];
+    priority: TaskPriority;
+  }) => {
+    try {
+      await sendCommand({
+        type: 'task:create',
+        title: data.title,
+        description: data.description,
+        acceptanceCriteria: data.acceptanceCriteria,
+        priority: data.priority,
+      });
+      setShowCreateModal(false);
+    } catch (error) {
+      console.error('Failed to create task:', error);
+    }
+  };
+
+  const handleStatusChange = async (taskId: string, status: TaskStatus) => {
+    try {
+      await sendCommand({
+        type: 'task:update',
+        taskId,
+        status,
+      });
+    } catch (error) {
+      console.error('Failed to update task status:', error);
+    }
+  };
+
+  const handlePriorityChange = async (taskId: string, priority: TaskPriority) => {
+    try {
+      await sendCommand({
+        type: 'task:update',
+        taskId,
+        priority,
+      });
+    } catch (error) {
+      console.error('Failed to update task priority:', error);
+    }
+  };
+
+  const handleTaskClick = (task: TaskView) => {
+    setEditingTask(task);
+  };
+
+  const handleUpdateTask = async (data: {
+    title: string;
+    description: string;
+    acceptanceCriteria: string[];
+    priority: TaskPriority;
+  }) => {
+    if (!editingTask) return;
+
+    try {
+      // For now, we update priority through the modal
+      // Title/description updates would require a different command
+      if (data.priority !== editingTask.priority) {
+        await handlePriorityChange(editingTask.taskId, data.priority);
+      }
+      setEditingTask(null);
+    } catch (error) {
+      console.error('Failed to update task:', error);
+    }
+  };
+
+  return (
+    <div className="h-full flex flex-col">
+      {/* Toolbar */}
+      <div className="shrink-0 mb-5">
+        <TasksToolbar
+          onCreateTask={() => setShowCreateModal(true)}
+          taskCount={filteredTasks.length}
+        />
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-hidden">
+        {viewMode === 'table' ? (
+          <TasksTableView
+            tasks={filteredTasks}
+            onTaskClick={handleTaskClick}
+            onStatusChange={handleStatusChange}
+            onPriorityChange={handlePriorityChange}
+          />
+        ) : (
+          <TasksKanbanView
+            tasks={filteredTasks}
+            onTaskClick={handleTaskClick}
+            onStatusChange={handleStatusChange}
+            onCreateTask={() => setShowCreateModal(true)}
+          />
+        )}
+      </div>
+
+      {/* Create Modal */}
+      {showCreateModal && (
+        <TaskEditModal
+          onSubmit={handleCreateTask}
+          onCancel={() => setShowCreateModal(false)}
+        />
+      )}
+
+      {/* Edit Modal */}
+      {editingTask && (
+        <TaskEditModal
+          task={editingTask}
+          onSubmit={handleUpdateTask}
+          onCancel={() => setEditingTask(null)}
+          onStatusChange={handleStatusChange}
+          onPriorityChange={handlePriorityChange}
+        />
+      )}
+    </div>
+  );
+}
