@@ -13,11 +13,11 @@ The Command Center UI is a React application using Vite, providing a four-region
 │  LeftPanel (280-560px)   │   CenterStage (flex)   │ RightSidebar │
 │                          │                         │   (360px)    │
 │  Tabs:                   │  Views:                 │              │
-│  • Fleet (agents)        │  • Map (plan grid)      │  Tabs:       │
-│  • Files (tree)          │  • Workspace (terms)    │  • Chat      │
-│  • Health (stats)        │  • File (editor)        │  • Tasks     │
-│  • VCS (checkpoints)     │  • Tasks (kanban)       │  • Knowledge │
-│                          │  • Knowledge (wiki)     │              │
+│  • Fleet (agents)        │  • Workspace (terms)    │  Tabs:       │
+│  • Files (tree)          │  • File (editor)        │  • Chat      │
+│  • Health (stats)        │  • Tasks (kanban)       │  • Tasks     │
+│  • VCS (checkpoints)     │  • Knowledge (wiki)     │  • Knowledge │
+│                          │                         │              │
 ├──────────────────────────┴─────────────────────────┴──────────────┤
 │  BottomTimeline (collapsible)                                     │
 │  Real-time event stream with playhead for time-travel             │
@@ -76,7 +76,6 @@ Main content area with tab switching.
 
 | View | Component | Description |
 |------|-----------|-------------|
-| Map | `PlanMapView` | Visual grid of tasks by status |
 | Workspace | `WorkspaceView` | Agent terminal tabs |
 | File | `FileViewerView` | Monaco code editor |
 | Tasks | `TasksView` | Kanban or table view |

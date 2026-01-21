@@ -8,7 +8,6 @@ import { TasksView } from "../tasks/TasksView";
 import { KnowledgeView } from "../knowledge/KnowledgeView";
 import {
   Terminal,
-  Map,
   X,
   FileCode2,
   FileJson,
@@ -27,10 +26,9 @@ import {
 
 // Keyboard shortcut mapping: Cmd/Ctrl + number -> view
 const VIEW_SHORTCUTS: Record<string, CenterView> = {
-  '1': 'map',
-  '2': 'workspace',
-  '3': 'tasks',
-  '4': 'knowledge',
+  '1': 'workspace',
+  '2': 'tasks',
+  '3': 'knowledge',
 };
 
 export function CenterStage() {
@@ -186,23 +184,8 @@ export function CenterStage() {
       {/* ═══ Tab Bar ═══ */}
       <div className="flex items-center h-[56px] px-5 border-b border-border-subtle bg-bg-secondary/60 backdrop-blur-sm shrink-0 z-10">
         <div className="flex items-center gap-2 overflow-x-auto flex-1 min-w-0 scrollbar-thin scrollbar-thumb-border-subtle scrollbar-track-transparent py-2">
-          {/* Plan Map Tab */}
-          <Tooltip content="Plan Map (⌘1)" position="bottom">
-            <button
-              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
-                view === "map"
-                  ? "bg-accent text-bg-base shadow-sm shadow-accent/30"
-                  : "text-text-secondary hover:text-text-primary hover:bg-bg-tertiary"
-              }`}
-              onClick={() => setView("map")}
-            >
-              <Map size={16} />
-              <span>Plan Map</span>
-            </button>
-          </Tooltip>
-
           {/* Workspace Tab */}
-          <Tooltip content="Workspace (⌘2)" position="bottom">
+          <Tooltip content="Workspace (⌘1)" position="bottom">
             <button
               className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
                 view === "workspace"
@@ -228,7 +211,7 @@ export function CenterStage() {
           </Tooltip>
 
           {/* Tasks Tab */}
-          <Tooltip content="Tasks (⌘3)" position="bottom">
+          <Tooltip content="Tasks (⌘2)" position="bottom">
             <button
               className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
                 view === "tasks"
@@ -243,7 +226,7 @@ export function CenterStage() {
           </Tooltip>
 
           {/* Knowledge Tab */}
-          <Tooltip content="Knowledge (⌘4)" position="bottom">
+          <Tooltip content="Knowledge (⌘3)" position="bottom">
             <button
               className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 shrink-0 whitespace-nowrap ${
                 view === "knowledge"
@@ -306,7 +289,6 @@ export function CenterStage() {
 
       {/* ═══ Content Area ═══ */}
       <div className="flex-1 overflow-auto p-5">
-        {view === "map" && <PlanMapView />}
         {view === "workspace" && <WorkspaceView />}
         {view === "tasks" && <TasksView />}
         {view === "knowledge" && <KnowledgeView />}
@@ -332,94 +314,6 @@ export function CenterStage() {
           onClick: handleConfirmUnsavedClose,
         }}
       />
-    </div>
-  );
-}
-
-function PlanMapView() {
-  const tasks = useStore((s) => s.views.tasks);
-
-  const statusConfig: Record<
-    string,
-    { border: string; bg: string; badge: string; label: string }
-  > = {
-    proposed: {
-      border: "border-l-text-muted",
-      bg: "bg-bg-tertiary/60",
-      badge: "bg-bg-elevated text-text-muted",
-      label: "Proposed",
-    },
-    ready: {
-      border: "border-l-info",
-      bg: "bg-info/5",
-      badge: "bg-info/15 text-info",
-      label: "Ready",
-    },
-    in_progress: {
-      border: "border-l-accent",
-      bg: "bg-accent/5",
-      badge: "bg-accent/15 text-accent",
-      label: "In Progress",
-    },
-    verify: {
-      border: "border-l-amber",
-      bg: "bg-amber/5",
-      badge: "bg-amber/15 text-amber",
-      label: "Verify",
-    },
-    done: {
-      border: "border-l-emerald",
-      bg: "bg-emerald/5",
-      badge: "bg-emerald/15 text-emerald",
-      label: "Done",
-    },
-  };
-
-  return (
-    <div className="h-full flex flex-col items-center justify-center">
-      {tasks.length === 0 ? (
-        <div className="flex flex-col items-center text-center animate-fade-in-up">
-          <div className="w-16 h-16 rounded-2xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-5">
-            <Map size={32} className="text-text-muted" />
-          </div>
-          <p className="text-[16px] font-medium text-text-secondary mb-2">
-            No Tasks Yet
-          </p>
-          <p className="text-[13px] text-text-muted max-w-[280px] leading-relaxed">
-            Create tasks from the sidebar or chat with an agent to generate a
-            plan
-          </p>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-4 justify-center max-w-5xl p-4">
-          {tasks.map((task, index) => {
-            const config = statusConfig[task.status] || statusConfig.proposed;
-            return (
-              <div
-                key={task.taskId}
-                className={`p-4 rounded-xl border-l-[3px] min-w-[220px] max-w-[320px] border border-border-subtle animate-fade-in-up ${config.border} ${config.bg}`}
-                style={{ animationDelay: `${index * 50}ms` }}
-              >
-                <div className="flex items-start justify-between gap-3 mb-2">
-                  <span
-                    className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded ${config.badge}`}
-                  >
-                    {config.label}
-                  </span>
-                </div>
-                <div className="text-[14px] font-medium text-text-primary leading-snug">
-                  {task.title}
-                </div>
-                {task.description && (
-                  <div className="text-[12px] text-text-muted mt-2 line-clamp-2">
-                    {task.description}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

@@ -89,7 +89,7 @@ customChannels: CustomChannel[]
 // Layout
 leftPanelTab: 'fleet' | 'files' | 'health' | 'vcs'
 leftPanelCollapsed: boolean
-centerView: 'map' | 'workspace' | 'file' | 'tasks' | 'knowledge'
+centerView: 'workspace' | 'file' | 'tasks' | 'knowledge'
 
 // Tasks view
 tasksViewState: TasksViewState

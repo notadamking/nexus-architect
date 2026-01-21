@@ -100,7 +100,7 @@ export interface Toast {
 }
 
 export type LeftPanelTab = 'files' | 'fleet' | 'health' | 'vcs';
-export type CenterView = 'map' | 'workspace' | 'file' | 'tasks' | 'knowledge';
+export type CenterView = 'workspace' | 'file' | 'tasks' | 'knowledge';
 
 // Tasks View State
 export interface TasksViewState {
@@ -403,14 +403,17 @@ export const useStore = create<StoreState>((set, get) => ({
             }
           }
 
-          // Add toast notification when message targets human
+          // Add toast notification when message targets human (from any sender)
           let newToasts = views.toasts;
-          if (event.data.target?.kind === 'human' && event.actor.kind === 'agent') {
+          if (event.data.target?.kind === 'human') {
             const toastId = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const senderLabel = event.actor.kind === 'agent'
+              ? event.actor.id
+              : event.actor.kind === 'human' ? 'User' : 'System';
             const newToast: Toast = {
               id: toastId,
               type: 'info',
-              title: `Message from ${event.actor.id}`,
+              title: `Message from ${senderLabel}`,
               message: msg.content.length > 100 ? `${msg.content.substring(0, 100)}...` : msg.content,
               timestamp: event.ts,
               autoHide: true,

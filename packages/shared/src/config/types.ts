@@ -74,7 +74,7 @@ export const UIConfigSchema = z.object({
 
   // View preferences
   views: z.object({
-    centerView: z.enum(['map', 'workspace', 'file', 'tasks', 'knowledge']).default('workspace'),
+    centerView: z.enum(['workspace', 'file', 'tasks', 'knowledge']).default('workspace'),
     leftPanelTab: z.enum(['files', 'fleet', 'health', 'vcs']).default('fleet'),
   }).default({}),
 
