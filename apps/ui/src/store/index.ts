@@ -88,6 +88,17 @@ export interface CustomChannel {
   createdAt: string;
 }
 
+// Toast notification
+export interface Toast {
+  id: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  title: string;
+  message: string;
+  timestamp: string;
+  autoHide?: boolean;
+  duration?: number; // ms, default 5000
+}
+
 export type LeftPanelTab = 'files' | 'fleet' | 'health' | 'vcs';
 export type CenterView = 'map' | 'workspace' | 'file' | 'tasks' | 'knowledge';
 
@@ -113,6 +124,7 @@ export interface ViewsSlice {
   checkpoints: CheckpointViewEntry[];
   escalations: EscalationItem[];
   planner: PlannerState | null;
+  toasts: Toast[];
   isHydrated: boolean;
   // Currently selected agent in the workspace tabs
   selectedAgentId: string | null;
@@ -132,11 +144,16 @@ export interface ViewsSlice {
   // Left panel active tab (for cross-component coordination)
   leftPanelTab: LeftPanelTab;
   leftPanelCollapsed: boolean;
+  // Right panel state
+  rightPanelCollapsed: boolean;
+  rightPanelWidth: number;
   // Center panel view
   centerView: CenterView;
   // Timeline events (rolling window)
   timelineEvents: AnyNexusEvent[];
   timelineEventsMaxCount: number;
+  // Timeline panel expanded state
+  timelineExpanded: boolean;
   // Tasks View state
   tasksViewState: TasksViewState;
   // Knowledge Base state
@@ -166,6 +183,7 @@ export interface StoreState {
   setSchemaVersion: (version: SchemaVersionStatus | null) => void;
   processEvent: (event: AnyNexusEvent) => void;
   addTimelineEvent: (event: AnyNexusEvent) => void;
+  loadTimelineEvents: (events: AnyNexusEvent[]) => void;
   setHydrated: (hydrated: boolean) => void;
   setConfig: (config: Partial<AllConfigs>) => void;
   setSelectedAgentId: (agentId: string | null) => void;
@@ -192,8 +210,15 @@ export interface StoreState {
   setLeftPanelTab: (tab: LeftPanelTab) => void;
   setLeftPanelCollapsed: (collapsed: boolean) => void;
 
+  // Right panel actions
+  setRightPanelCollapsed: (collapsed: boolean) => void;
+  setRightPanelWidth: (width: number) => void;
+
   // Center panel actions
   setCenterView: (view: CenterView) => void;
+
+  // Timeline actions
+  setTimelineExpanded: (expanded: boolean) => void;
 
   // Tasks View actions
   setTasksViewMode: (mode: 'table' | 'kanban') => void;
@@ -203,6 +228,11 @@ export interface StoreState {
   // Knowledge Base actions
   setSelectedKnowledge: (entryId: string | null) => void;
   toggleKnowledgeSection: (sectionId: string) => void;
+
+  // Toast actions
+  addToast: (toast: Omit<Toast, 'id' | 'timestamp'>) => void;
+  removeToast: (id: string) => void;
+  clearToasts: () => void;
 
   // Command actions
   sendCommand: (payload: { type: CommandType; [key: string]: unknown }) => Promise<unknown>;
@@ -227,6 +257,7 @@ export const useStore = create<StoreState>((set, get) => ({
     checkpoints: [],
     escalations: [],
     planner: null,
+    toasts: [],
     isHydrated: false,
     selectedAgentId: null,
     openFiles: [],
@@ -240,9 +271,12 @@ export const useStore = create<StoreState>((set, get) => ({
     customChannels: [],
     leftPanelTab: 'fleet',
     leftPanelCollapsed: false,
+    rightPanelCollapsed: false,
+    rightPanelWidth: 360,
     centerView: 'workspace',
     timelineEvents: [],
     timelineEventsMaxCount: 10000,
+    timelineExpanded: false,
     tasksViewState: {
       viewMode: 'table',
       sortField: 'createdAt',
@@ -282,6 +316,11 @@ export const useStore = create<StoreState>((set, get) => ({
         name: `${getAgentDisplayName(agent.type)} (${index + 1})`,
       }));
 
+      // Apply UI config from persisted config if available (first hydration)
+      // Config is set before setViews is called, so it's available in s.config
+      const uiConfig = s.config?.ui;
+      const applyConfig = !s.views.isHydrated && uiConfig;
+
       return {
         views: {
           ...views,
@@ -289,23 +328,35 @@ export const useStore = create<StoreState>((set, get) => ({
           checkpoints: s.views.checkpoints,
           escalations: s.views.escalations,
           planner: views.planner ?? s.views.planner,
+          toasts: s.views.toasts,
           isHydrated: true,
-          selectedAgentId: s.views.selectedAgentId,
+          // Apply persisted selections or keep current
+          selectedAgentId: applyConfig ? uiConfig.selections?.agentId ?? s.views.selectedAgentId : s.views.selectedAgentId,
           openFiles: s.views.openFiles,
           activeFilePath: s.views.activeFilePath,
           openFile: s.views.openFile,
           isHistoricalView: s.views.isHistoricalView,
           historicalCheckpointId: s.views.historicalCheckpointId,
           historicalSeq: s.views.historicalSeq,
-          selectedChannelId: s.views.selectedChannelId,
+          selectedChannelId: applyConfig ? uiConfig.selections?.channelId ?? s.views.selectedChannelId : s.views.selectedChannelId,
           unreadCounts: s.views.unreadCounts,
           customChannels: s.views.customChannels,
-          leftPanelTab: s.views.leftPanelTab,
-          leftPanelCollapsed: s.views.leftPanelCollapsed,
-          centerView: s.views.centerView,
+          // Apply persisted view preferences or keep current
+          leftPanelTab: applyConfig ? uiConfig.views?.leftPanelTab ?? s.views.leftPanelTab : s.views.leftPanelTab,
+          leftPanelCollapsed: applyConfig ? uiConfig.panels?.leftCollapsed ?? s.views.leftPanelCollapsed : s.views.leftPanelCollapsed,
+          rightPanelCollapsed: applyConfig ? uiConfig.panels?.rightCollapsed ?? s.views.rightPanelCollapsed : s.views.rightPanelCollapsed,
+          rightPanelWidth: applyConfig ? uiConfig.layout?.rightPanelWidth ?? s.views.rightPanelWidth : s.views.rightPanelWidth,
+          centerView: applyConfig ? uiConfig.views?.centerView ?? s.views.centerView : s.views.centerView,
           timelineEvents: s.views.timelineEvents,
           timelineEventsMaxCount: s.views.timelineEventsMaxCount,
-          tasksViewState: s.views.tasksViewState,
+          timelineExpanded: applyConfig ? uiConfig.panels?.timelineExpanded ?? s.views.timelineExpanded : s.views.timelineExpanded,
+          // Apply persisted tasks view state or keep current
+          tasksViewState: applyConfig ? {
+            ...s.views.tasksViewState,
+            viewMode: uiConfig.tasksView?.viewMode ?? s.views.tasksViewState.viewMode,
+            sortField: uiConfig.tasksView?.sortField ?? s.views.tasksViewState.sortField,
+            sortDirection: uiConfig.tasksView?.sortDirection ?? s.views.tasksViewState.sortDirection,
+          } : s.views.tasksViewState,
           selectedKnowledgeId: s.views.selectedKnowledgeId,
           expandedSections: s.views.expandedSections,
         },
@@ -352,8 +403,24 @@ export const useStore = create<StoreState>((set, get) => ({
             }
           }
 
+          // Add toast notification when message targets human
+          let newToasts = views.toasts;
+          if (event.data.target?.kind === 'human' && event.actor.kind === 'agent') {
+            const toastId = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const newToast: Toast = {
+              id: toastId,
+              type: 'info',
+              title: `Message from ${event.actor.id}`,
+              message: msg.content.length > 100 ? `${msg.content.substring(0, 100)}...` : msg.content,
+              timestamp: event.ts,
+              autoHide: true,
+              duration: 5000,
+            };
+            newToasts = [...views.toasts, newToast];
+          }
+
           return {
-            views: { ...views, chat: [...views.chat, msg], unreadCounts: newUnreadCounts },
+            views: { ...views, chat: [...views.chat, msg], unreadCounts: newUnreadCounts, toasts: newToasts },
             connection: { ...s.connection, lastSeq: event.seq },
           };
         }
@@ -545,6 +612,20 @@ export const useStore = create<StoreState>((set, get) => ({
       const trimmedEvents = newEvents.length > maxCount
         ? newEvents.slice(newEvents.length - maxCount)
         : newEvents;
+      return {
+        views: { ...s.views, timelineEvents: trimmedEvents },
+      };
+    }),
+
+  loadTimelineEvents: (events) =>
+    set((s) => {
+      // Load events from API, replacing existing events
+      // Sort by seq to ensure chronological order
+      const sortedEvents = [...events].sort((a, b) => a.seq - b.seq);
+      const maxCount = s.views.timelineEventsMaxCount;
+      const trimmedEvents = sortedEvents.length > maxCount
+        ? sortedEvents.slice(sortedEvents.length - maxCount)
+        : sortedEvents;
       return {
         views: { ...s.views, timelineEvents: trimmedEvents },
       };
@@ -768,9 +849,20 @@ export const useStore = create<StoreState>((set, get) => ({
   setLeftPanelCollapsed: (collapsed) =>
     set((s) => ({ views: { ...s.views, leftPanelCollapsed: collapsed } })),
 
+  // Right panel actions
+  setRightPanelCollapsed: (collapsed) =>
+    set((s) => ({ views: { ...s.views, rightPanelCollapsed: collapsed } })),
+
+  setRightPanelWidth: (width) =>
+    set((s) => ({ views: { ...s.views, rightPanelWidth: width } })),
+
   // Center panel actions
   setCenterView: (view) =>
     set((s) => ({ views: { ...s.views, centerView: view } })),
+
+  // Timeline actions
+  setTimelineExpanded: (expanded) =>
+    set((s) => ({ views: { ...s.views, timelineExpanded: expanded } })),
 
   // Tasks View actions
   setTasksViewMode: (mode) =>
@@ -814,6 +906,41 @@ export const useStore = create<StoreState>((set, get) => ({
       }
       return { views: { ...s.views, expandedSections: newExpanded } };
     }),
+
+  // Toast actions
+  addToast: (toast) =>
+    set((s) => {
+      const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const newToast: Toast = {
+        ...toast,
+        id,
+        timestamp: new Date().toISOString(),
+        autoHide: toast.autoHide ?? true,
+        duration: toast.duration ?? 5000,
+      };
+      return {
+        views: {
+          ...s.views,
+          toasts: [...s.views.toasts, newToast],
+        },
+      };
+    }),
+
+  removeToast: (id) =>
+    set((s) => ({
+      views: {
+        ...s.views,
+        toasts: s.views.toasts.filter((t) => t.id !== id),
+      },
+    })),
+
+  clearToasts: () =>
+    set((s) => ({
+      views: {
+        ...s.views,
+        toasts: [],
+      },
+    })),
 
   // WebSocket management
   setWebSocket: (ws) =>
