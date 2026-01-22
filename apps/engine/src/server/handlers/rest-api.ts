@@ -143,7 +143,29 @@ export function registerRestApi(fastify: FastifyInstance, engine: Engine): void 
 
     try {
       await agentManager.spawnAgent(agentId, agentType, taskId || null);
-      return { success: true, agentId, agentType };
+
+      // If task was provided, also emit TaskAssigned event
+      if (taskId) {
+        const views = await engine.getViews();
+        const task = views.tasks.find((t) => t.taskId === taskId);
+
+        if (task) {
+          await engine.appendEvent('TaskAssigned', { kind: 'system', id: 'engine' }, {
+            taskId,
+            agentId,
+          });
+
+          // Notify the agent about the task assignment
+          const notification = `[NEXUS_TASK_ASSIGNED] Task "${task.title}" (${taskId}) has been assigned to you.\n`;
+          try {
+            await agentManager.writeInput(agentId, notification);
+          } catch {
+            // Ignore errors - agent may not be ready yet
+          }
+        }
+      }
+
+      return { success: true, agentId, agentType, taskId: taskId || undefined };
     } catch (error) {
       return reply.status(500).send({ error: String(error) });
     }
@@ -319,12 +341,14 @@ export function registerRestApi(fastify: FastifyInstance, engine: Engine): void 
   // ============================================================
 
   // Post message
-  fastify.post<{ Body: ChatPostPayload }>('/api/messages', async (request) => {
-    const { content, target, replyTo } = request.body;
+  fastify.post<{ Body: ChatPostPayload & { from?: { kind: 'human' | 'agent' | 'system'; id: string } } }>('/api/messages', async (request) => {
+    const { content, target, replyTo, from } = request.body;
     const messageId = generateMessageId();
 
-    const eventType = target ? 'MessagePosted' : 'HumanMessagePosted';
-    const actor = { kind: 'human' as const, id: 'cli' };
+    // Use provided 'from' actor or default to human/cli
+    const actor = from || { kind: 'human' as const, id: 'cli' };
+    const eventType = actor.kind === 'agent' ? 'MessagePosted' : (target ? 'MessagePosted' : 'HumanMessagePosted');
+
     await engine.appendEvent(eventType, actor, {
       messageId,
       content,
