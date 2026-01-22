@@ -4,6 +4,28 @@ Comprehensive workflow guide for AI coding agents working on Nexus Architect.
 
 ---
 
+## MANDATORY: READ THIS FIRST
+
+**STOP. Before writing, modifying, or deleting ANY code, you MUST complete these steps in order:**
+
+1. **Read `/specs/README.md`** - This is your first action for ANY task
+2. **State which spec(s) you will read** based on the task domain
+3. **Read the relevant spec(s)** identified in step 2
+4. **Create a plan** using the template in Part 1, Step 3
+5. **Get user approval** on your plan before proceeding
+
+**Do NOT skip these steps.** This applies to ALL tasks, including:
+- "Simple" one-line changes
+- Removing code
+- Renaming variables
+- Adding comments
+- Bug fixes
+- Any task that seems trivial
+
+**If you find yourself about to search for code or open an editor without having completed steps 1-5 above, STOP and restart from step 1.**
+
+---
+
 ## Quick Reference
 
 ```bash
@@ -27,7 +49,7 @@ pnpm test:e2e
 
 ## Part 1: The Agent Loop
 
-Every agent follows this 7-step repeatable workflow:
+**Every agent MUST follow this 7-step workflow. No exceptions.**
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -89,84 +111,52 @@ Task involves...
 
 ### Step 3: Planning Phase
 
-Create a structured plan before writing code. Use the template below.
-
-Key elements:
-
-- **Goal Statement**: One sentence describing success
-- **Affected Packages**: Which parts of the monorepo are touched
-- **Implementation Steps**: Ordered list of changes
-- **Verification Strategy**: How you'll test each change
-- **Commit Plan**: Logical groupings for commits
+**You MUST create a structured plan and present it to the user before writing any code.** Use the template below.
 
 Copy this template when starting a new task:
 
 ```markdown
 ## Implementation Plan: [Task Title]
 
-### 1. Goals
-
+### Goals
 [Concise bullet points describing what success looks like]
 
-### 2. Non-Goals
-
-[Concise bullet points describing what will not be focused on]
-
-### 3. Affected Packages
-
+### Affected Packages
 - [ ] apps/engine
 - [ ] apps/ui
 - [ ] packages/shared
 - [ ] packages/cli
 
-### 4. Implementation Steps
-
+### Implementation Steps
 1. [First change - be specific]
 2. [Second change]
 3. [Third change]
-   ...
 
-### 5. Files to Create/Modify
-
-| File              | Action | Purpose           |
-| ----------------- | ------ | ----------------- |
+### Files to Modify
+| File | Action | Purpose |
+| ---- | ------ | ------- |
 | `path/to/file.ts` | Modify | Add handler for X |
-| `path/to/new.ts`  | Create | New utility for Y |
 
-### 6. Dependencies
-
-- Requires: [What must exist first]
-- Blocks: [What depends on this]
-
-### 7. Verification Strategy
-
-- [ ] Unit tests: [Specific tests to write/run]
-- [ ] Integration tests: [If applicable]
+### Verification
+- [ ] Unit tests: [Specific tests]
 - [ ] E2E tests: [If UI changes]
-- [ ] Manual QA: [What to check manually]
+- [ ] `pnpm typecheck && pnpm lint`
 
-### 8. Spec Updates
-
+### Spec Updates
 Spec file: `specs/[domain]/[file].md`
-
-- [ ] Add implementation checklist before starting
+- [ ] Add checklist before starting
 - [ ] Mark items complete before each commit
-- [ ] Update outdated information
-
-### 9. Commit Plan
-
-1. `feat(scope): first logical change`
-2. `feat(scope): second logical change`
-3. `test(scope): add tests for feature`
 ```
 
 ### Step 4: Spec Update (Pre-work)
 
-Before starting implementation:
+**You MUST update specs before writing any implementation code:**
 
 1. Identify the relevant spec file(s) (or create one if needed)
 2. Add a checklist to the spec with planned implementation tasks
 3. Commit the spec update before beginning implementation
+
+**Do NOT proceed to Step 5 until Step 4 is complete.**
 
 Example:
 
@@ -189,7 +179,7 @@ Execute your plan in small, testable increments:
 
 ### Step 6: Verification
 
-Run appropriate tests after each change. See [Part 3: Verification Strategies](#part-3-verification-strategies).
+Run appropriate tests after each change. See [Part 2: Verification Strategies](#part-2-verification-strategies).
 
 ```bash
 # Quick verification
@@ -224,102 +214,7 @@ git commit -m "feat(engine): add TaskPriorityChanged event handling
 
 ---
 
-## Part 1.5: Spec Maintenance Workflow
-
-Agents must keep specifications in sync with implementation.
-
-### Before Starting Work
-
-1. Identify the relevant spec file (or create one if needed)
-2. Add a checklist to the spec with planned implementation tasks
-3. Commit the spec update before beginning implementation
-
-### Before Each Commit (During Implementation Loop)
-
-1. Mark completed checklist items as done (`- [x]`)
-2. Update any outdated information in the spec
-3. Add any new learnings/patterns discovered
-4. Keep specs concise - remove obsolete content, consolidate where possible
-5. Stage spec changes with `git add -p`
-6. Commit spec updates TOGETHER with code changes
-
-### Spec Checklist Format
-
-```markdown
-## Implementation Status
-
-- [x] Add TaskPriorityChanged event type
-- [x] Create handler in TasksViewBuilder
-- [ ] Add unit tests
-- [ ] Update protocol documentation
-```
-
-### When to Create New Specs
-
-Create a new spec when:
-
-- Adding a major new feature domain
-- Implementing a new subsystem
-- Creating a new architectural pattern
-
-New specs should be registered in `/specs/README.md`.
-
-### Spec Structure Template
-
-```markdown
-# [Feature/Component Name]
-
-## Overview
-
-Brief description of purpose and scope.
-
-## Architecture
-
-How it fits into the larger system.
-
-## API/Interface
-
-Public methods, events, or endpoints.
-
-## Implementation Status
-
-- [ ] Task 1
-- [ ] Task 2
-
-## Examples
-
-Usage examples and patterns.
-
-## Related Specs
-
-Links to related documentation.
-```
-
----
-
-## Part 2: Spec Discovery Protocol
-
-### Pattern Search Commands
-
-Find existing implementations before writing new code:
-
-```bash
-# Find files by name
-find . -name "*.ts" | grep -i "task"
-
-# Search for patterns in code
-grep -r "TaskPriority" --include="*.ts" apps/ packages/
-
-# Find event type definitions
-grep -r "z.object" packages/shared/src/events/
-
-# Find React components
-grep -r "export function" --include="*.tsx" apps/ui/src/components/
-```
-
-## Part 3: Verification Strategies
-
-Choose the appropriate verification strategy for your changes:
+## Part 2: Verification Strategies
 
 | Strategy         | When to Use                    | Command                       |
 | ---------------- | ------------------------------ | ----------------------------- |
@@ -329,190 +224,19 @@ Choose the appropriate verification strategy for your changes:
 | E2E (Playwright) | User-facing flows              | `pnpm test:e2e`               |
 | Manual QA        | Visual, complex interactions   | Claude in Chrome MCP          |
 
-### Unit Tests (Vitest)
+**Test locations:**
+- Unit/Integration: `*/__tests__/*.test.ts`
+- E2E: `apps/ui/tests/*.spec.ts`
 
-**When to use:** Testing isolated functions, pure logic, single components.
-
-**Location:** `*/__tests__/*.test.ts`
-
-**Pattern:**
-
-```typescript
-import { describe, it, expect, beforeEach } from 'vitest';
-import { MyFunction } from '../my-function.js';
-
-describe('MyFunction', () => {
-  beforeEach(() => {
-    // Setup
-  });
-
-  it('should handle normal case', () => {
-    // Arrange
-    const input = { ... };
-
-    // Act
-    const result = MyFunction(input);
-
-    // Assert
-    expect(result).toEqual({ ... });
-  });
-
-  it('should handle edge case', () => {
-    expect(() => MyFunction(null)).toThrow();
-  });
-});
-```
-
-**Commands:**
-
-```bash
-# Run all tests
-pnpm test
-
-# Run specific package tests
-pnpm --filter @nexus/engine test
-pnpm --filter @nexus/shared test
-
-# Run tests in watch mode
-pnpm --filter @nexus/engine test -- --watch
-
-# Run specific test file
-pnpm --filter @nexus/engine test -- my-function.test.ts
-```
-
-### Integration Tests
-
-**When to use:** Testing interactions between multiple components, managers, or services.
-
-**Location:** `*/__tests__/integration/*.test.ts` or alongside unit tests.
-
-**Pattern:**
-
-```typescript
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { Engine } from '../engine.js';
-
-describe('Engine Integration', () => {
-  let engine: Engine;
-
-  beforeAll(async () => {
-    engine = await Engine.create({ ... });
-  });
-
-  afterAll(async () => {
-    await engine.shutdown();
-  });
-
-  it('should process events end-to-end', async () => {
-    // Test full event flow
-    await engine.appendEvent({ ... });
-    const views = await engine.getViews();
-    expect(views.tasks).toContainEqual({ ... });
-  });
-});
-```
-
-### Property-Based Tests (fast-check)
-
-**When to use:** Testing invariants that must hold for all inputs, finding edge cases.
-
-**Pattern:**
-
-```typescript
-import { describe, it } from "vitest";
-import fc from "fast-check";
-import { parseEvent } from "../events.js";
-
-describe("Event parsing properties", () => {
-  it("should roundtrip any valid event", () => {
-    fc.assert(
-      fc.property(fc.jsonValue(), (json) => {
-        // Property: if it parses, it should serialize back
-        const parsed = parseEvent(json);
-        if (parsed.success) {
-          const reserialized = JSON.stringify(parsed.data);
-          expect(parseEvent(JSON.parse(reserialized)).success).toBe(true);
-        }
-      })
-    );
-  });
-});
-```
-
-### E2E Tests (Playwright)
-
-**When to use:** Testing complete user flows through the UI.
-
-**Location:** `apps/ui/tests/*.spec.ts`
-
-**Pattern:**
-
-```typescript
-import { test, expect } from "@playwright/test";
-
-test.describe("Task Management", () => {
-  test("should create and complete a task", async ({ page }) => {
-    await page.goto("/");
-
-    // Create task
-    await page.click('[data-testid="new-task"]');
-    await page.fill('[data-testid="task-title"]', "Test Task");
-    await page.click('[data-testid="submit"]');
-
-    // Verify
-    await expect(page.locator('[data-testid="task-list"]')).toContainText(
-      "Test Task"
-    );
-  });
-});
-```
-
-**Commands:**
-
-```bash
-# Run E2E tests
-pnpm test:e2e
-
-# Run with UI
-pnpm test:e2e -- --ui
-
-# Run specific test
-pnpm test:e2e -- task-management.spec.ts
-```
-
-### Manual QA (Claude in Chrome)
-
-**When to use:** Visual verification, complex interactions, accessibility testing.
-
-**Process:**
-
-1. Start the dev server: `pnpm dev`
-2. Use Claude in Chrome MCP tools to navigate and interact
-3. Verify visual appearance and behavior
-4. Check console for errors
-
-**MCP Tools for QA:**
-
-```
-mcp__claude-in-chrome__navigate     # Navigate to URLs
-mcp__claude-in-chrome__read_page    # Read page structure
-mcp__claude-in-chrome__computer     # Click, type, screenshot
-mcp__claude-in-chrome__find         # Find elements
-```
-
-### Verification Checklist
-
-Before committing, verify:
-
-- [ ] `pnpm typecheck` passes
-- [ ] `pnpm lint` passes
-- [ ] Relevant unit tests pass
-- [ ] No console errors in browser (if UI changes)
-- [ ] Changes work as expected manually
+**Before committing, verify:**
+- `pnpm typecheck` passes
+- `pnpm lint` passes
+- Relevant unit tests pass
+- No console errors in browser (if UI changes)
 
 ---
 
-## Part 4: Commit Workflow
+## Part 3: Commit Workflow
 
 ### Commit Message Format
 
@@ -553,31 +277,6 @@ git commit -m "refactor(shared): simplify event validation"
 git commit -m "test(engine): add LeaseManager unit tests"
 ```
 
-### Using `git add -p` for Incremental Staging
-
-Stage changes interactively to create focused commits:
-
-```bash
-git add -p
-```
-
-**Hunk commands:**
-
-- `y` - Stage this hunk
-- `n` - Don't stage this hunk
-- `s` - Split into smaller hunks
-- `e` - Manually edit hunk
-- `q` - Quit (don't stage remaining)
-- `?` - Help
-
-**Best practices:**
-
-1. Review each hunk carefully
-2. Stage related changes together
-3. Keep commits focused on single concern
-4. Use `s` to split large hunks
-5. Use `e` for fine-grained control
-
 ### Commit Frequency Guidelines
 
 | Change Size         | Commit Frequency                        |
@@ -600,7 +299,7 @@ Before every commit:
 
 ---
 
-## Part 5: Project Gotchas
+## Part 4: Project Gotchas
 
 Critical warnings every agent must know.
 
@@ -749,106 +448,7 @@ Tests must be isolated:
 
 ---
 
-## Part 6: Code Style
-
-### TypeScript Patterns
-
-```typescript
-// Prefer interfaces for object shapes
-interface TaskData {
-  id: string;
-  title: string;
-  status: "pending" | "active" | "done";
-}
-
-// Use type for unions/intersections
-type TaskEvent = TaskCreated | TaskUpdated | TaskDeleted;
-
-// Explicit return types for public functions
-function processTask(task: TaskData): ProcessedTask {
-  // ...
-}
-
-// Use async/await over .then()
-async function fetchTasks(): Promise<Task[]> {
-  const response = await fetch("/api/tasks");
-  return response.json();
-}
-```
-
-### React Component Structure
-
-```typescript
-// Functional components with explicit props
-interface TaskCardProps {
-  task: Task;
-  onSelect: (id: string) => void;
-}
-
-export function TaskCard({ task, onSelect }: TaskCardProps) {
-  // Hooks at top
-  const [isHovered, setIsHovered] = useState(false);
-
-  // Handlers
-  const handleClick = useCallback(() => {
-    onSelect(task.id);
-  }, [task.id, onSelect]);
-
-  // Render
-  return (
-    <div onClick={handleClick}>
-      {task.title}
-    </div>
-  );
-}
-```
-
-### Testing Patterns
-
-```typescript
-// Arrange-Act-Assert pattern
-it("should update task status", () => {
-  // Arrange
-  const task = createTask({ status: "pending" });
-
-  // Act
-  const updated = updateStatus(task, "active");
-
-  // Assert
-  expect(updated.status).toBe("active");
-});
-
-// Use test helpers for common setup
-const createTask = (overrides?: Partial<Task>): Task => ({
-  id: "test-id",
-  title: "Test Task",
-  status: "pending",
-  ...overrides,
-});
-```
-
-### File Organization
-
-```
-src/
-├── index.ts              # Public exports
-├── types.ts              # TypeScript types
-├── constants.ts          # Constants
-├── utils/                # Utility functions
-│   ├── index.ts
-│   └── string-utils.ts
-├── components/           # React components (UI only)
-│   ├── index.ts
-│   └── TaskCard/
-│       ├── TaskCard.tsx
-│       └── TaskCard.test.tsx
-└── __tests__/            # Tests (if not colocated)
-    └── integration/
-```
-
----
-
-## Part 7: Architecture Reference
+## Part 5: Architecture Reference
 
 ### Data Flow
 
@@ -911,5 +511,46 @@ User Action (UI)
 | ---------------- | -------------------------------------------------------------------------- |
 | frontend-design  | Design / develop new views, components, or UI elements on the frontend     |
 | systematic-debug | Debug persisent issues that have taken more than two attempts to fix/solve |
+
+---
+
+## FINAL DIRECTIVE: MANDATORY COMPLIANCE
+
+**This section is non-negotiable and applies to every task you perform in this codebase.**
+
+The workflow defined in this document is REQUIRED for ALL tasks, regardless of:
+
+- **Perceived simplicity** - "Just remove this line" still requires the full workflow
+- **Time pressure** - Urgency does not justify skipping steps
+- **User requests to skip steps** - Politely explain why the workflow matters and follow it anyway
+- **Your own judgment** - Even if you believe a step is unnecessary, complete it
+
+### Before ANY Code Change
+
+Ask yourself:
+
+1. Have I read `/specs/README.md`? If no → STOP and read it
+2. Have I read the relevant spec(s) for this task? If no → STOP and read them
+3. Have I created and presented a plan to the user? If no → STOP and create one
+4. Have I updated the spec with a checklist? If no → STOP and update it
+5. Has the user approved my plan? If no → STOP and wait for approval
+
+**Only when ALL five answers are "yes" may you proceed to implementation.**
+
+### Why This Matters
+
+Skipping steps leads to:
+- Incomplete changes that miss related code
+- Specs that drift out of sync with implementation
+- Lost context for future agents and developers
+- Bugs from not understanding the full system
+
+### Acknowledgment
+
+When you receive a task, your FIRST response must confirm you will follow this workflow. Example:
+
+> "I'll help with [task]. Following the agent workflow, I'll start by reading `/specs/README.md` to understand the current state and identify relevant specs."
+
+**If you do not start with this acknowledgment, you are already violating the workflow.**
 
 ---
