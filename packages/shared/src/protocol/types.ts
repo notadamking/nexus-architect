@@ -389,6 +389,8 @@ export interface TaskUpdatePayload {
   priority?: TaskPriority;
   title?: string;
   description?: string;
+  acceptanceCriteria?: string[];
+  assignedTo?: string | null;
 }
 
 export interface TaskAssignPayload {

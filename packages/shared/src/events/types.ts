@@ -92,6 +92,14 @@ export const TaskCanceledDataSchema = z.object({
 });
 export type TaskCanceledData = z.infer<typeof TaskCanceledDataSchema>;
 
+export const TaskUpdatedDataSchema = z.object({
+  taskId: z.string(),
+  title: z.string().optional(),
+  description: z.string().optional(),
+  acceptanceCriteria: z.array(z.string()).optional(),
+});
+export type TaskUpdatedData = z.infer<typeof TaskUpdatedDataSchema>;
+
 // Message Events
 export const MessageTargetSchema = z.object({
   kind: z.enum(['agent', 'all', 'human', 'channel']),
@@ -391,6 +399,7 @@ export const EventTypeSchema = z.enum([
   'TaskPriorityChanged',
   'TaskPaused',
   'TaskCanceled',
+  'TaskUpdated',
   'MessagePosted',
   'HumanMessagePosted',
   'AgentSpawned',
@@ -441,6 +450,7 @@ export type TaskStatusChangedEvent = NexusEvent<'TaskStatusChanged', TaskStatusC
 export type TaskPriorityChangedEvent = NexusEvent<'TaskPriorityChanged', TaskPriorityChangedData>;
 export type TaskPausedEvent = NexusEvent<'TaskPaused', TaskPausedData>;
 export type TaskCanceledEvent = NexusEvent<'TaskCanceled', TaskCanceledData>;
+export type TaskUpdatedEvent = NexusEvent<'TaskUpdated', TaskUpdatedData>;
 export type MessagePostedEvent = NexusEvent<'MessagePosted', MessagePostedData>;
 export type HumanMessagePostedEvent = NexusEvent<'HumanMessagePosted', HumanMessagePostedData>;
 export type AgentSpawnedEvent = NexusEvent<'AgentSpawned', AgentSpawnedData>;
@@ -480,6 +490,7 @@ export type AnyNexusEvent =
   | TaskPriorityChangedEvent
   | TaskPausedEvent
   | TaskCanceledEvent
+  | TaskUpdatedEvent
   | MessagePostedEvent
   | HumanMessagePostedEvent
   | AgentSpawnedEvent

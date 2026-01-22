@@ -21,11 +21,10 @@ interface TaskEditModalProps {
     description: string;
     acceptanceCriteria: string[];
     priority: TaskPriority;
+    status?: TaskStatus;
+    assignedTo?: string | null;
   }) => void;
   onCancel: () => void;
-  onStatusChange?: (taskId: string, status: TaskStatus) => void;
-  onPriorityChange?: (taskId: string, priority: TaskPriority) => void;
-  onAssigneeChange?: (taskId: string, assignedTo: string | null) => void;
 }
 
 const statusOptions: { value: TaskStatus; label: string; dotColor: string }[] = [
@@ -45,9 +44,6 @@ export function TaskEditModal({
   agents = [],
   onSubmit,
   onCancel,
-  onStatusChange,
-  onPriorityChange,
-  onAssigneeChange,
 }: TaskEditModalProps) {
   const isEditing = !!task;
 
@@ -81,6 +77,8 @@ export function TaskEditModal({
       description: description.trim(),
       acceptanceCriteria: criteria,
       priority,
+      status: isEditing ? status : undefined,
+      assignedTo: assignee,
     });
   };
 
@@ -127,9 +125,9 @@ export function TaskEditModal({
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           {/* Form Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
             {/* Status (only in edit mode) */}
-            {isEditing && task && onStatusChange && (
+            {isEditing && task && (
               <div className="flex items-center gap-3">
                 <label className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider w-20 shrink-0">
                   Status
@@ -154,7 +152,6 @@ export function TaskEditModal({
                           className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
                           onClick={() => {
                             setStatus(option.value);
-                            onStatusChange(task.taskId, option.value);
                             setShowStatusDropdown(false);
                           }}
                         >
@@ -185,12 +182,7 @@ export function TaskEditModal({
                       transition-all rounded-md
                       ${priority === p ? 'ring-2 ring-accent ring-offset-1 ring-offset-bg-secondary' : ''}
                     `}
-                    onClick={() => {
-                      setPriority(p);
-                      if (isEditing && task && onPriorityChange) {
-                        onPriorityChange(task.taskId, p);
-                      }
-                    }}
+                    onClick={() => setPriority(p)}
                   >
                     <PriorityBadge priority={p} size="sm" />
                   </button>
@@ -231,9 +223,6 @@ export function TaskEditModal({
                       className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
                       onClick={() => {
                         setAssignee(null);
-                        if (isEditing && task && onAssigneeChange) {
-                          onAssigneeChange(task.taskId, null);
-                        }
                         setShowAssigneeDropdown(false);
                       }}
                     >
@@ -251,9 +240,6 @@ export function TaskEditModal({
                         className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
                         onClick={() => {
                           setAssignee(agent.agentId);
-                          if (isEditing && task && onAssigneeChange) {
-                            onAssigneeChange(task.taskId, agent.agentId);
-                          }
                           setShowAssigneeDropdown(false);
                         }}
                       >

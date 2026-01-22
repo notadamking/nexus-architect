@@ -193,7 +193,7 @@ async function handleTaskUpdate(
   engine: Engine,
   request: CommandRequest<TaskUpdatePayload>
 ): Promise<CommandResponse> {
-  const { taskId, status, priority } = request.payload;
+  const { taskId, status, priority, title, description, acceptanceCriteria, assignedTo } = request.payload;
 
   // Get current task from views
   const views = await engine.getViews();
@@ -285,6 +285,28 @@ async function handleTaskUpdate(
         newPriority: priority,
       }
     );
+  }
+
+  // Handle title, description, and acceptanceCriteria changes
+  if (title !== undefined || description !== undefined || acceptanceCriteria !== undefined) {
+    await engine.appendEvent(
+      'TaskUpdated',
+      { kind: 'human', id: 'user' },
+      {
+        taskId,
+        ...(title !== undefined && { title }),
+        ...(description !== undefined && { description }),
+        ...(acceptanceCriteria !== undefined && { acceptanceCriteria }),
+      }
+    );
+  }
+
+  // Handle assignee change
+  if (assignedTo !== undefined && assignedTo !== task.assignedTo) {
+    await engine.appendEvent('TaskAssigned', { kind: 'human', id: 'user' }, {
+      taskId,
+      agentId: assignedTo ?? '',
+    });
   }
 
   return {

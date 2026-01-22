@@ -111,13 +111,13 @@ export function TasksToolbar({ onCreateTask, taskCount }: TasksToolbarProps) {
 
       {/* Search */}
       <div className="relative flex-1 max-w-sm">
-        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
+        <Search size={14} className="absolute left-4 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
         <input
           type="text"
           placeholder="Search tasks..."
           value={filters.searchQuery}
           onChange={(e) => setTasksFilters({ searchQuery: e.target.value })}
-          className="w-full pl-11 pr-4 py-2.5 bg-bg-tertiary border border-border-subtle rounded-xl text-[13px] text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none transition-all"
+          className="w-full pl-10 pr-4 py-2.5 bg-bg-tertiary border border-border-subtle rounded-xl text-[13px] text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none transition-all"
         />
         {filters.searchQuery && (
           <button

@@ -85,6 +85,7 @@ export function TasksView() {
     description: string;
     acceptanceCriteria: string[];
     priority: TaskPriority;
+    assignedTo?: string | null;
   }) => {
     try {
       await sendCommand({
@@ -93,6 +94,7 @@ export function TasksView() {
         description: data.description,
         acceptanceCriteria: data.acceptanceCriteria,
         priority: data.priority,
+        assignedTo: data.assignedTo,
       });
       setShowCreateModal(false);
     } catch (error) {
@@ -145,6 +147,8 @@ export function TasksView() {
     description: string;
     acceptanceCriteria: string[];
     priority: TaskPriority;
+    status?: TaskStatus;
+    assignedTo?: string | null;
   }) => {
     if (!editingTask) return;
 
@@ -157,6 +161,8 @@ export function TasksView() {
         description: data.description,
         acceptanceCriteria: data.acceptanceCriteria,
         priority: data.priority,
+        status: data.status,
+        assignedTo: data.assignedTo,
       });
       setEditingTask(null);
     } catch (error) {
@@ -211,9 +217,6 @@ export function TasksView() {
           agents={agents}
           onSubmit={handleUpdateTask}
           onCancel={() => setEditingTask(null)}
-          onStatusChange={handleStatusChange}
-          onPriorityChange={handlePriorityChange}
-          onAssigneeChange={handleAssigneeChange}
         />
       )}
     </div>

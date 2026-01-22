@@ -1,5 +1,5 @@
 import { writeFile, readFile } from 'fs/promises';
-import type { AnyNexusEvent, TaskView, TaskStatus, TaskPriority } from '@nexus/shared';
+import type { AnyNexusEvent, TaskView } from '@nexus/shared';
 import { ViewBuilder } from '../view-builder.js';
 
 export class TasksViewBuilder extends ViewBuilder {
@@ -85,6 +85,19 @@ export class TasksViewBuilder extends ViewBuilder {
         const task = this.tasks.get(taskId);
         if (task) {
           task.status = 'canceled';
+          task.updatedAt = event.ts;
+          return true;
+        }
+        return false;
+      }
+
+      case 'TaskUpdated': {
+        const { taskId, title, description, acceptanceCriteria } = event.data;
+        const task = this.tasks.get(taskId);
+        if (task) {
+          if (title !== undefined) task.title = title;
+          if (description !== undefined) task.description = description;
+          if (acceptanceCriteria !== undefined) task.acceptanceCriteria = acceptanceCriteria;
           task.updatedAt = event.ts;
           return true;
         }

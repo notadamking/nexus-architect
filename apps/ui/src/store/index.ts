@@ -475,6 +475,24 @@ export const useStore = create<StoreState>((set, get) => ({
           };
         }
 
+        case 'TaskUpdated': {
+          const tasks = views.tasks.map((t) =>
+            t.taskId === event.data.taskId
+              ? {
+                  ...t,
+                  ...(event.data.title !== undefined && { title: event.data.title }),
+                  ...(event.data.description !== undefined && { description: event.data.description }),
+                  ...(event.data.acceptanceCriteria !== undefined && { acceptanceCriteria: event.data.acceptanceCriteria }),
+                  updatedAt: event.ts,
+                }
+              : t
+          );
+          return {
+            views: { ...views, tasks },
+            connection: { ...s.connection, lastSeq: event.seq },
+          };
+        }
+
         case 'AgentSpawned': {
           // Deduplicate by agentId
           if (views.agents.some((a) => a.agentId === event.data.agentId)) {

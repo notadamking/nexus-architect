@@ -97,7 +97,15 @@ function InlineDropdown<T extends string, O extends { value: T; label: string }>
 }
 
 export function TaskRow({ task, agents, onClick, onStatusChange, onPriorityChange, onAssigneeChange }: TaskRowProps) {
+  const [localAssignee, setLocalAssignee] = useState<string>(task.assignedTo ?? '');
+  const [prevAssignedTo, setPrevAssignedTo] = useState(task.assignedTo);
   const priority = task.priority ?? 'medium';
+
+  // Sync local state when task prop changes (without useEffect to avoid lint warning)
+  if (task.assignedTo !== prevAssignedTo) {
+    setLocalAssignee(task.assignedTo ?? '');
+    setPrevAssignedTo(task.assignedTo);
+  }
 
   const formattedDate = new Date(task.createdAt).toLocaleDateString('en-US', {
     month: 'short',
@@ -109,6 +117,11 @@ export function TaskRow({ task, agents, onClick, onStatusChange, onPriorityChang
     { value: '', label: 'Unassigned' },
     ...agents.map(agent => ({ value: agent.agentId, label: agent.agentId.slice(0, 12) })),
   ];
+
+  const handleAssigneeChange = (newAssignee: string) => {
+    setLocalAssignee(newAssignee);
+    onAssigneeChange(task.taskId, newAssignee || null);
+  };
 
   return (
     <tr
@@ -174,9 +187,9 @@ export function TaskRow({ task, agents, onClick, onStatusChange, onPriorityChang
       {/* Assignee */}
       <td className="px-4 py-3.5 overflow-visible">
         <InlineDropdown
-          value={task.assignedTo ?? ''}
+          value={localAssignee}
           options={assigneeOptions}
-          onChange={(newAssignee) => onAssigneeChange(task.taskId, newAssignee || null)}
+          onChange={handleAssigneeChange}
           renderValue={(val) => {
             if (!val) {
               return (
