@@ -18,6 +18,7 @@ import { setLSPManager } from './server/websocket.js';
 import { SnapshotManager } from './snapshots/snapshot-manager.js';
 import { EventIndexer } from './snapshots/event-indexer.js';
 import { SeekManager } from './timeline/seek-manager.js';
+import { MessageRouter } from './messaging/index.js';
 import type { AnyNexusEvent, Actor } from '@nexus/shared';
 
 export interface EngineOptions {
@@ -44,6 +45,7 @@ export class Engine {
   private snapshotManager: SnapshotManager | null = null;
   private eventIndexer: EventIndexer | null = null;
   private seekManager: SeekManager | null = null;
+  private messageRouter: MessageRouter | null = null;
   private logger: Logger | null = null;
   private simulator: Simulator | null = null;
   private running = false;
@@ -158,6 +160,12 @@ export class Engine {
     this.agentManager = new AgentManager(this, this.worktreeManager);
     this.agentManager.start();
     console.log('  ✓ Agent manager started');
+
+    // Initialize message router for agent message delivery
+    this.messageRouter = new MessageRouter({
+      getAgentManager: () => this.agentManager,
+    });
+    console.log('  ✓ Message router initialized');
 
     // Initialize planner manager
     this.plannerManager = new PlannerManager(this);
@@ -345,6 +353,10 @@ export class Engine {
 
   getAgentManager(): AgentManager | null {
     return this.agentManager;
+  }
+
+  getMessageRouter(): MessageRouter | null {
+    return this.messageRouter;
   }
 
   getCheckpointManager(): CheckpointManager | null {
