@@ -125,138 +125,140 @@ export function TaskEditModal({
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           {/* Form Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-8 space-y-8">
-            {/* Status (only in edit mode) */}
-            {isEditing && task && (
+          <div className="flex-1 overflow-y-auto px-6 py-8 flex flex-col gap-8">
+            {/* Metadata Fields */}
+            <div className="flex flex-col gap-5 pb-6 border-b border-border-subtle">
+              {/* Status (only in edit mode) */}
+              {isEditing && task && (
+                <div className="flex items-center gap-3">
+                  <label className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider w-20 shrink-0">
+                    Status
+                  </label>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      className="flex items-center gap-2 px-3 py-2 bg-bg-tertiary border border-border-subtle rounded-lg hover:border-border transition-all"
+                      onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                    >
+                      <span className={`w-2 h-2 rounded-full ${currentStatus?.dotColor}`} />
+                      <span className="text-[13px] text-text-primary font-medium">{currentStatus?.label}</span>
+                      <ChevronDown size={12} className="text-text-muted" />
+                    </button>
+
+                    {showStatusDropdown && (
+                      <div className="absolute z-50 top-full left-0 mt-1 w-44 bg-bg-elevated border border-border rounded-lg shadow-xl shadow-black/30 py-1 animate-fade-in">
+                        {statusOptions.map((option) => (
+                          <button
+                            key={option.value}
+                            type="button"
+                            className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                            onClick={() => {
+                              setStatus(option.value);
+                              setShowStatusDropdown(false);
+                            }}
+                          >
+                            <span className={`w-2 h-2 rounded-full shrink-0 ${option.dotColor}`} />
+                            <span className="flex-1 text-text-primary text-left">{option.label}</span>
+                            {option.value === status && (
+                              <Check size={12} className="text-accent shrink-0" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+              {/* Priority */}
               <div className="flex items-center gap-3">
                 <label className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider w-20 shrink-0">
-                  Status
+                  Priority
+                </label>
+                <div className="flex gap-1.5">
+                  {priorityOptions.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      className={`
+                        transition-all rounded-md
+                        ${priority === p ? 'ring-2 ring-accent ring-offset-1 ring-offset-bg-secondary' : ''}
+                      `}
+                      onClick={() => setPriority(p)}
+                    >
+                      <PriorityBadge priority={p} size="sm" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Assignee */}
+              <div className="flex items-center gap-3">
+                <label className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider w-20 shrink-0">
+                  Assignee
                 </label>
                 <div className="relative">
                   <button
                     type="button"
                     className="flex items-center gap-2 px-3 py-2 bg-bg-tertiary border border-border-subtle rounded-lg hover:border-border transition-all"
-                    onClick={() => setShowStatusDropdown(!showStatusDropdown)}
+                    onClick={() => setShowAssigneeDropdown(!showAssigneeDropdown)}
                   >
-                    <span className={`w-2 h-2 rounded-full ${currentStatus?.dotColor}`} />
-                    <span className="text-[13px] text-text-primary font-medium">{currentStatus?.label}</span>
+                    {assignee ? (
+                      <>
+                        <Bot size={14} className="text-emerald" />
+                        <span className="text-[13px] text-text-primary font-medium">{assignee.slice(0, 12)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserX size={14} className="text-text-muted" />
+                        <span className="text-[13px] text-text-muted font-medium">Unassigned</span>
+                      </>
+                    )}
                     <ChevronDown size={12} className="text-text-muted" />
                   </button>
 
-                  {showStatusDropdown && (
-                    <div className="absolute z-50 top-full left-0 mt-1 w-44 bg-bg-elevated border border-border rounded-lg shadow-xl shadow-black/30 py-1 animate-fade-in">
-                      {statusOptions.map((option) => (
+                  {showAssigneeDropdown && (
+                    <div className="absolute z-50 top-full left-0 mt-1 w-44 bg-bg-elevated border border-border rounded-lg shadow-xl shadow-black/30 py-1 animate-fade-in max-h-48 overflow-y-auto">
+                      {/* Unassigned option */}
+                      <button
+                        type="button"
+                        className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                        onClick={() => {
+                          setAssignee(null);
+                          setShowAssigneeDropdown(false);
+                        }}
+                      >
+                        <UserX size={14} className="text-text-muted shrink-0" />
+                        <span className="flex-1 text-text-muted text-left">Unassigned</span>
+                        {!assignee && (
+                          <Check size={12} className="text-accent shrink-0" />
+                        )}
+                      </button>
+                      {/* Agent options */}
+                      {agents.map((agent) => (
                         <button
-                          key={option.value}
+                          key={agent.agentId}
                           type="button"
                           className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
                           onClick={() => {
-                            setStatus(option.value);
-                            setShowStatusDropdown(false);
+                            setAssignee(agent.agentId);
+                            setShowAssigneeDropdown(false);
                           }}
                         >
-                          <span className={`w-2 h-2 rounded-full shrink-0 ${option.dotColor}`} />
-                          <span className="flex-1 text-text-primary text-left">{option.label}</span>
-                          {option.value === status && (
+                          <Bot size={14} className="text-emerald shrink-0" />
+                          <span className="flex-1 text-text-primary text-left">{agent.agentId.slice(0, 12)}</span>
+                          {assignee === agent.agentId && (
                             <Check size={12} className="text-accent shrink-0" />
                           )}
                         </button>
                       ))}
+                      {agents.length === 0 && (
+                        <div className="px-3 py-2 text-[13px] text-text-muted">
+                          No agents available
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
-              </div>
-            )}
-
-            {/* Priority */}
-            <div className="flex items-center gap-3">
-              <label className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider w-20 shrink-0">
-                Priority
-              </label>
-              <div className="flex gap-1.5">
-                {priorityOptions.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className={`
-                      transition-all rounded-md
-                      ${priority === p ? 'ring-2 ring-accent ring-offset-1 ring-offset-bg-secondary' : ''}
-                    `}
-                    onClick={() => setPriority(p)}
-                  >
-                    <PriorityBadge priority={p} size="sm" />
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Assignee */}
-            <div className="flex items-center gap-3">
-              <label className="text-[11px] font-semibold text-text-secondary uppercase tracking-wider w-20 shrink-0">
-                Assignee
-              </label>
-              <div className="relative">
-                <button
-                  type="button"
-                  className="flex items-center gap-2 px-3 py-2 bg-bg-tertiary border border-border-subtle rounded-lg hover:border-border transition-all"
-                  onClick={() => setShowAssigneeDropdown(!showAssigneeDropdown)}
-                >
-                  {assignee ? (
-                    <>
-                      <Bot size={14} className="text-emerald" />
-                      <span className="text-[13px] text-text-primary font-medium">{assignee.slice(0, 12)}</span>
-                    </>
-                  ) : (
-                    <>
-                      <UserX size={14} className="text-text-muted" />
-                      <span className="text-[13px] text-text-muted font-medium">Unassigned</span>
-                    </>
-                  )}
-                  <ChevronDown size={12} className="text-text-muted" />
-                </button>
-
-                {showAssigneeDropdown && (
-                  <div className="absolute z-50 top-full left-0 mt-1 w-44 bg-bg-elevated border border-border rounded-lg shadow-xl shadow-black/30 py-1 animate-fade-in max-h-48 overflow-y-auto">
-                    {/* Unassigned option */}
-                    <button
-                      type="button"
-                      className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
-                      onClick={() => {
-                        setAssignee(null);
-                        setShowAssigneeDropdown(false);
-                      }}
-                    >
-                      <UserX size={14} className="text-text-muted shrink-0" />
-                      <span className="flex-1 text-text-muted text-left">Unassigned</span>
-                      {!assignee && (
-                        <Check size={12} className="text-accent shrink-0" />
-                      )}
-                    </button>
-                    {/* Agent options */}
-                    {agents.map((agent) => (
-                      <button
-                        key={agent.agentId}
-                        type="button"
-                        className="w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[13px] hover:bg-bg-hover transition-colors"
-                        onClick={() => {
-                          setAssignee(agent.agentId);
-                          setShowAssigneeDropdown(false);
-                        }}
-                      >
-                        <Bot size={14} className="text-emerald shrink-0" />
-                        <span className="flex-1 text-text-primary text-left">{agent.agentId.slice(0, 12)}</span>
-                        {assignee === agent.agentId && (
-                          <Check size={12} className="text-accent shrink-0" />
-                        )}
-                      </button>
-                    ))}
-                    {agents.length === 0 && (
-                      <div className="px-3 py-2 text-[13px] text-text-muted">
-                        No agents available
-                      </div>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
 
@@ -323,7 +325,7 @@ export function TaskEditModal({
 
               {/* Criteria List */}
               {criteria.length > 0 && (
-                <ul className="mt-4 space-y-2">
+                <ul className="mt-4 flex flex-col gap-2">
                   {criteria.map((criterion, index) => (
                     <li
                       key={index}
