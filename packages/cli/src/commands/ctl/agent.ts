@@ -139,19 +139,28 @@ agentCommand
   .command('input <agentId>')
   .description('Send input to an agent terminal')
   .requiredOption('-m, --message <message>', 'Message/command to send')
-  .option('--no-newline', 'Do not append newline (don\'t submit as command)')
+  .option('--no-submit', 'Send text only without pressing Enter')
   .option('--host <host>', 'Engine host')
   .option('--port <port>', 'Engine port')
   .action(async (agentId, options) => {
     const client = getApiClient({ host: options.host, port: options.port ? parseInt(options.port) : undefined });
 
-    // Append carriage return unless --no-newline is specified
-    const data = options.newline !== false ? `${options.message}\r` : options.message;
-    const result = await client.sendTerminalInput(agentId, data);
-
-    if (!result.success) {
-      console.error(chalk.red('Error:'), result.error);
+    // Two-step submission strategy (matches frontend RightSidebar.tsx approach)
+    // Step 1: Send the message text (without Enter)
+    const textResult = await client.sendTerminalInput(agentId, options.message);
+    if (!textResult.success) {
+      console.error(chalk.red('Error:'), textResult.error);
       process.exit(1);
+    }
+
+    // Step 2: If submit is enabled, send Enter after 50ms delay
+    if (options.submit !== false) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const enterResult = await client.sendTerminalInput(agentId, '\r');
+      if (!enterResult.success) {
+        console.error(chalk.red('Error sending Enter:'), enterResult.error);
+        process.exit(1);
+      }
     }
 
     console.log(chalk.green('Input sent to agent:'), agentId);

@@ -60,10 +60,32 @@ export class ApiClient {
             error: `Cannot connect to Nexus Engine at ${this.baseUrl}. Is the engine running?`,
           };
         }
+        // Handle 'fetch failed' errors which have more details in the cause
+        if (error.message === 'fetch failed' && error.cause) {
+          const causeMsg = error.cause instanceof Error ? error.cause.message : String(error.cause);
+          return {
+            success: false,
+            error: `Cannot connect to Nexus Engine at ${this.baseUrl}: ${causeMsg}`,
+          };
+        }
         return { success: false, error: error.message };
       }
       return { success: false, error: String(error) };
     }
+  }
+
+  // ============================================================
+  // Engine control endpoints
+  // ============================================================
+
+  async stopEngine() {
+    // Send empty object body to avoid "Bad Request" from JSON parsing
+    return this.request<{ success: boolean; message: string }>('POST', '/api/engine/stop', {});
+  }
+
+  async resetEngine() {
+    // Send empty object body to avoid "Bad Request" from JSON parsing
+    return this.request<{ success: boolean; message: string }>('POST', '/api/engine/reset', {});
   }
 
   // ============================================================
@@ -231,7 +253,7 @@ export class ApiClient {
         messageId: string;
         content: string;
         sender: { kind: 'human' | 'agent' | 'system'; id: string };
-        target?: { kind: 'agent' | 'all' | 'human'; ids?: string[] };
+        target?: { kind: 'agent' | 'all' | 'human' | 'channel'; ids?: string[]; channel?: string };
         timestamp: string;
         replyTo?: string;
       }>;
