@@ -9,6 +9,8 @@ interface KnowledgeSidebarProps {
   onSelect: (entryId: string | null) => void;
   onCreate: (type: KnowledgeType, parentId?: string) => void;
   onDelete: (entryId: string) => void;
+  onMove: (entryId: string) => void;
+  onDragMove: (entryId: string, newParentId: string | null, newOrder: number) => void;
 }
 
 export function KnowledgeSidebar({
@@ -17,8 +19,12 @@ export function KnowledgeSidebar({
   onSelect,
   onCreate,
   onDelete,
+  onMove,
+  onDragMove,
 }: KnowledgeSidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
+  const [draggedEntryId, setDraggedEntryId] = useState<string | null>(null);
+  const [showRootDropZone, setShowRootDropZone] = useState(false);
 
   // Get root-level entries (no parent)
   const rootEntries = entries
@@ -74,7 +80,31 @@ export function KnowledgeSidebar({
       </div>
 
       {/* Tree */}
-      <div className="flex-1 overflow-y-auto px-2 py-1 scrollbar-thin scrollbar-thumb-border-subtle scrollbar-track-transparent">
+      <div
+        className="flex-1 overflow-y-auto px-2 py-1 scrollbar-thin scrollbar-thumb-border-subtle scrollbar-track-transparent"
+        onDragOver={(e) => {
+          if (draggedEntryId) {
+            e.preventDefault();
+            // Check if dragging near the bottom of the list
+            const rect = e.currentTarget.getBoundingClientRect();
+            const y = e.clientY - rect.top;
+            const scrollHeight = e.currentTarget.scrollHeight;
+            const clientHeight = e.currentTarget.clientHeight;
+            const scrollTop = e.currentTarget.scrollTop;
+
+            // Show root drop zone if near the bottom (last 40px)
+            if (y > clientHeight - 40 || scrollTop + y > scrollHeight - 40) {
+              setShowRootDropZone(true);
+            }
+          }
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+            setShowRootDropZone(false);
+          }
+        }}
+        onDrop={() => setShowRootDropZone(false)}
+      >
         {filteredEntries.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-32 text-center">
             <p className="text-[12px] text-text-muted">
@@ -102,18 +132,59 @@ export function KnowledgeSidebar({
               </div>
             ))
           ) : (
-            // Hierarchical tree
-            rootEntries.map((entry) => (
-              <KnowledgeTreeItem
-                key={entry.entryId}
-                entry={entry}
-                entries={entries}
-                depth={0}
-                isSelected={selectedId === entry.entryId}
-                onSelect={onSelect}
-                onDelete={onDelete}
-              />
-            ))
+            <>
+              {/* Hierarchical tree */}
+              {rootEntries.map((entry) => (
+                <KnowledgeTreeItem
+                  key={entry.entryId}
+                  entry={entry}
+                  entries={entries}
+                  depth={0}
+                  isSelected={selectedId === entry.entryId}
+                  onSelect={onSelect}
+                  onDelete={onDelete}
+                  onCreateInSection={(sectionId) => onCreate('page', sectionId)}
+                  onMove={onMove}
+                  onDragMove={onDragMove}
+                  draggedEntryId={draggedEntryId}
+                  onDragStart={setDraggedEntryId}
+                  onDragEnd={() => {
+                    setDraggedEntryId(null);
+                    setShowRootDropZone(false);
+                  }}
+                />
+              ))}
+
+              {/* Root level drop zone */}
+              {draggedEntryId && (
+                <div
+                  className={`
+                    mt-2 py-3 px-3 border-2 border-dashed rounded-lg text-center text-[12px] transition-all
+                    ${showRootDropZone
+                      ? 'border-accent bg-accent/10 text-accent'
+                      : 'border-border-subtle text-text-muted'
+                    }
+                  `}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setShowRootDropZone(true);
+                  }}
+                  onDragLeave={() => setShowRootDropZone(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    // Move to root level at the end
+                    const maxOrder = Math.max(0, ...rootEntries.map((e) => e.order));
+                    onDragMove(draggedEntryId, null, maxOrder + 1);
+                    setDraggedEntryId(null);
+                    setShowRootDropZone(false);
+                  }}
+                >
+                  Drop here to move to root
+                </div>
+              )}
+            </>
           )
         )}
       </div>
