@@ -533,27 +533,197 @@ function FileTreePanel() {
   return <FileTree />;
 }
 
+interface HealthInfo {
+  status: "healthy" | "degraded" | "stopped";
+  version: string;
+  uptime: number;
+  runId: string | null;
+  lastSeq: number;
+  connectedClients: number;
+}
+
 function HealthPanel() {
+  const connectionState = useStore((s) => s.connection.state);
+  const agents = useStore((s) => s.views.agents);
+  const [health, setHealth] = useState<HealthInfo | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchHealth = async () => {
+      try {
+        // Use proxied /health endpoint to avoid CORS issues
+        const response = await fetch("/health");
+        const data = await response.json();
+        setHealth(data);
+      } catch {
+        setHealth(null);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchHealth();
+    const interval = setInterval(fetchHealth, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const formatUptime = (ms: number) => {
+    const seconds = Math.floor(ms / 1000);
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    const days = Math.floor(hours / 24);
+
+    if (days > 0) return `${days}d ${hours % 24}h`;
+    if (hours > 0) return `${hours}h ${minutes % 60}m`;
+    if (minutes > 0) return `${minutes}m ${seconds % 60}s`;
+    return `${seconds}s`;
+  };
+
+  const activeAgents = agents.filter((a) => a.status === "running").length;
+  const isConnected = connectionState === "connected";
+  const isHealthy = health?.status === "healthy";
+  const isDegraded = health?.status === "degraded";
+
+  const getStatusColor = () => {
+    if (!health || !isConnected) return "bg-text-muted";
+    if (isHealthy) return "bg-emerald";
+    if (isDegraded) return "bg-amber";
+    return "bg-error";
+  };
+
+  const getStatusText = () => {
+    if (!isConnected) return "Disconnected";
+    if (isLoading) return "Checking...";
+    if (!health) return "Offline";
+    if (isHealthy) return "Healthy";
+    if (isDegraded) return "Degraded";
+    return "Stopped";
+  };
+
+  const metrics = [
+    { label: "Version", value: health?.version || "—" },
+    { label: "Uptime", value: health ? formatUptime(health.uptime) : "—" },
+    {
+      label: "Run ID",
+      value: health?.runId?.slice(0, 8) || "—",
+      mono: true,
+    },
+    { label: "Events", value: health?.lastSeq?.toLocaleString() || "—" },
+    { label: "Clients", value: health?.connectedClients?.toString() || "—" },
+    {
+      label: "Agents",
+      value: activeAgents.toString(),
+      highlight: activeAgents > 0,
+    },
+  ];
+
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-border-subtle bg-bg-primary/30">
-        <div className="w-2 h-2 rounded-full bg-emerald shadow-sm shadow-emerald/50" />
-        <h3 className="text-[14px] font-semibold text-text-primary tracking-tight">
-          System Health
-        </h3>
-      </div>
-      <div className="flex-1 p-5">
-        <div className="flex flex-col items-center justify-center h-full text-center">
-          <div className="w-12 h-12 rounded-xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-4">
-            <Activity size={24} className="text-text-muted" />
-          </div>
-          <p className="text-[14px] font-medium text-text-secondary mb-1">
-            All Systems Operational
-          </p>
-          <p className="text-[12px] text-text-muted max-w-[200px]">
-            Engine health metrics will appear here when available
-          </p>
+      {/* ═══ Header ═══ */}
+      <div className="flex items-center justify-between px-6 py-5 border-b border-border-subtle bg-bg-primary/30">
+        <div className="flex items-center gap-3">
+          <div
+            className={`w-2.5 h-2.5 rounded-full ${getStatusColor()} shadow-sm ${isHealthy ? "shadow-emerald/50" : ""}`}
+          />
+          <h3 className="text-[15px] font-semibold text-text-primary tracking-tight">
+            System Health
+          </h3>
         </div>
+        <span
+          className={`text-[11px] font-semibold px-2.5 py-1 rounded-full ${
+            isHealthy
+              ? "bg-emerald/15 text-emerald border border-emerald/20"
+              : isDegraded
+                ? "bg-amber/15 text-amber border border-amber/20"
+                : "bg-bg-tertiary text-text-muted border border-border-subtle"
+          }`}
+        >
+          {getStatusText()}
+        </span>
+      </div>
+
+      <div className="flex-1 overflow-auto">
+        {!health && !isLoading ? (
+          /* ═══ Offline State ═══ */
+          <div className="flex flex-col items-center justify-center h-full text-center px-6">
+            <div className="w-16 h-16 rounded-xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-5">
+              <ServerOff size={28} className="text-text-muted" />
+            </div>
+            <p className="text-[15px] font-medium text-text-secondary mb-2">
+              Engine Offline
+            </p>
+            <p className="text-[13px] text-text-muted/70 max-w-[220px]">
+              Unable to connect to the Nexus engine
+            </p>
+          </div>
+        ) : (
+          /* ═══ Health Metrics ═══ */
+          <div className="p-6">
+            {/* Status Overview */}
+            <div className="mb-6 p-4 rounded-xl bg-bg-tertiary/50 border border-border-subtle">
+              <div className="flex items-center gap-3 mb-3">
+                <div
+                  className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                    isHealthy
+                      ? "bg-emerald/10 border border-emerald/20"
+                      : isDegraded
+                        ? "bg-amber/10 border border-amber/20"
+                        : "bg-bg-elevated border border-border-subtle"
+                  }`}
+                >
+                  <Activity
+                    size={20}
+                    className={
+                      isHealthy
+                        ? "text-emerald"
+                        : isDegraded
+                          ? "text-amber"
+                          : "text-text-muted"
+                    }
+                  />
+                </div>
+                <div>
+                  <p className="text-[14px] font-medium text-text-primary">
+                    {isHealthy
+                      ? "All Systems Operational"
+                      : isDegraded
+                        ? "Performance Degraded"
+                        : "System Status Unknown"}
+                  </p>
+                  <p className="text-[12px] text-text-muted mt-0.5">
+                    Last checked: just now
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Metrics Grid */}
+            <div className="text-[11px] font-semibold text-text-muted uppercase tracking-wider mb-4">
+              Metrics
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {metrics.map((metric) => (
+                <div
+                  key={metric.label}
+                  className="px-4 py-3 rounded-lg bg-bg-tertiary/50 border border-border-subtle"
+                >
+                  <div className="text-[11px] text-text-muted font-medium mb-1">
+                    {metric.label}
+                  </div>
+                  <div
+                    className={`text-[14px] font-semibold ${
+                      metric.highlight
+                        ? "text-emerald"
+                        : "text-text-primary"
+                    } ${metric.mono ? "font-mono" : ""}`}
+                  >
+                    {metric.value}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -16,6 +16,11 @@ export default defineConfig({
         target: `http://${ENGINE_HOST}:${ENGINE_PORT}`,
         changeOrigin: true,
       },
+      // Proxy /health endpoint for System Health panel
+      '/health': {
+        target: `http://${ENGINE_HOST}:${ENGINE_PORT}`,
+        changeOrigin: true,
+      },
     },
   },
   define: {
