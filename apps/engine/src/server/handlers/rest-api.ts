@@ -15,6 +15,65 @@ import { generateTaskId, generateMessageId, generateAgentId } from '@nexus/share
  */
 export function registerRestApi(fastify: FastifyInstance, engine: Engine): void {
   // ============================================================
+  // Engine control endpoints
+  // ============================================================
+
+  // Graceful shutdown - stops the engine and exits
+  fastify.post('/api/engine/stop', async () => {
+    // Schedule shutdown after response is sent
+    setImmediate(() => {
+      engine.stop().then(() => {
+        console.log('Engine stopped via API request');
+        process.exit(0);
+      }).catch((err) => {
+        console.error('Error during shutdown:', err);
+        process.exit(1);
+      });
+    });
+
+    return { success: true, message: 'Engine shutdown initiated' };
+  });
+
+  // Reset engine - terminates all agents/planner, clears runtime state, and exits
+  // The user must restart the engine manually after reset
+  fastify.post('/api/engine/reset', async () => {
+    const agentManager = engine.getAgentManager();
+    const plannerManager = engine.getPlannerManager();
+
+    // Terminate all agents
+    if (agentManager) {
+      const agents = agentManager.getAllAgents();
+      for (const agent of agents) {
+        try {
+          await agentManager.terminateAgent(agent.agentId, 'reset');
+        } catch (err) {
+          console.warn(`Failed to terminate agent ${agent.agentId}:`, err);
+        }
+      }
+    }
+
+    // Terminate planner if running
+    if (plannerManager?.isRunning()) {
+      try {
+        await plannerManager.terminatePlanner();
+      } catch (err) {
+        console.warn('Failed to terminate planner:', err);
+      }
+    }
+
+    // Schedule exit after response is sent
+    setImmediate(() => {
+      console.log('Engine reset via API request - exiting with code 2');
+      process.exit(2); // Exit code 2 indicates intentional reset
+    });
+
+    return {
+      success: true,
+      message: 'Engine reset initiated. The engine will exit and must be manually restarted.',
+    };
+  });
+
+  // ============================================================
   // Status endpoints
   // ============================================================
 
@@ -240,6 +299,17 @@ export function registerRestApi(fastify: FastifyInstance, engine: Engine): void 
         agentId,
       });
 
+      // Notify the agent about the task assignment
+      const agentManager = engine.getAgentManager();
+      if (agentManager?.hasAgent(agentId)) {
+        const notification = `[NEXUS_TASK_ASSIGNED] Task "${task.title}" (${id}) has been assigned to you.\n`;
+        try {
+          await agentManager.writeInput(agentId, notification);
+        } catch {
+          // Ignore errors - agent may have terminated
+        }
+      }
+
       return { success: true, taskId: id, agentId };
     }
   );
@@ -254,12 +324,19 @@ export function registerRestApi(fastify: FastifyInstance, engine: Engine): void 
     const messageId = generateMessageId();
 
     const eventType = target ? 'MessagePosted' : 'HumanMessagePosted';
-    await engine.appendEvent(eventType, { kind: 'human', id: 'cli' }, {
+    const actor = { kind: 'human' as const, id: 'cli' };
+    await engine.appendEvent(eventType, actor, {
       messageId,
       content,
       target,
       replyTo,
     });
+
+    // Route message to agents if targeted
+    const messageRouter = engine.getMessageRouter();
+    if (messageRouter && target) {
+      await messageRouter.routeMessage(content, target, actor);
+    }
 
     return { success: true, messageId };
   });
