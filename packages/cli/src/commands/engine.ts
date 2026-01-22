@@ -3,10 +3,16 @@ import { spawn } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import chalk from 'chalk';
+import { getApiClient } from '../lib/api-client.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 export const engineCommand = new Command('engine')
+  .description('Manage the Nexus Engine');
+
+// Default action (no subcommand) - start the engine
+engineCommand
+  .command('start', { isDefault: true })
   .description('Start the Nexus Engine as a standalone process')
   .option('-p, --port <port>', 'Port to bind (0 for auto-assign)', '47800')
   .option('-h, --host <host>', 'Host to bind', '127.0.0.1')
@@ -57,4 +63,53 @@ export const engineCommand = new Command('engine')
       console.error(chalk.red('Failed to start engine:'), error);
       process.exit(1);
     }
+  });
+
+// Stop the engine gracefully
+engineCommand
+  .command('stop')
+  .description('Stop the running Nexus Engine gracefully')
+  .option('--host <host>', 'Engine host')
+  .option('--port <port>', 'Engine port')
+  .action(async (options) => {
+    const client = getApiClient({
+      host: options.host,
+      port: options.port ? parseInt(options.port) : undefined,
+    });
+
+    console.log(chalk.yellow('Stopping Nexus Engine...'));
+
+    const result = await client.stopEngine();
+
+    if (!result.success) {
+      console.error(chalk.red('Error:'), result.error);
+      process.exit(1);
+    }
+
+    console.log(chalk.green('Engine shutdown initiated'));
+  });
+
+// Reset the engine (terminate agents/planner, exit)
+engineCommand
+  .command('reset')
+  .description('Reset the Nexus Engine (terminates all agents and planner, then exits)')
+  .option('--host <host>', 'Engine host')
+  .option('--port <port>', 'Engine port')
+  .action(async (options) => {
+    const client = getApiClient({
+      host: options.host,
+      port: options.port ? parseInt(options.port) : undefined,
+    });
+
+    console.log(chalk.yellow('Resetting Nexus Engine...'));
+
+    const result = await client.resetEngine();
+
+    if (!result.success) {
+      console.error(chalk.red('Error:'), result.error);
+      process.exit(1);
+    }
+
+    console.log(chalk.green('Engine reset initiated'));
+    console.log(chalk.gray('The engine will exit and must be manually restarted.'));
   });

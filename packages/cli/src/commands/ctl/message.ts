@@ -20,7 +20,12 @@ messageCommand
     if (options.to) {
       if (options.to.startsWith('#')) {
         // Channel target (e.g., #blockers, #integration)
-        target = { kind: 'channel', channel: options.to.substring(1) };
+        const channelName = options.to.substring(1);
+        if (!channelName) {
+          console.error(chalk.red('Error:'), 'Channel name cannot be empty');
+          process.exit(1);
+        }
+        target = { kind: 'channel', channel: channelName };
       } else if (options.to === 'all') {
         target = { kind: 'all' };
       } else if (options.to.startsWith('agent:')) {
@@ -81,6 +86,21 @@ messageCommand
       const sender = msg.sender.kind === 'human' ? 'User' : msg.sender.kind === 'agent' ? msg.sender.id : 'System';
       const time = new Date(msg.timestamp).toLocaleTimeString();
 
-      console.log(`  ${chalk.gray(time)} ${senderColor(`[${sender}]`)} ${msg.content.substring(0, 100)}${msg.content.length > 100 ? '...' : ''}`);
+      // Format target label if present
+      let targetLabel = '';
+      if (msg.target) {
+        if (msg.target.kind === 'all') {
+          targetLabel = chalk.yellow(' -> @all');
+        } else if (msg.target.kind === 'channel') {
+          targetLabel = chalk.magenta(` -> #${msg.target.channel}`);
+        } else if (msg.target.kind === 'human') {
+          targetLabel = chalk.green(' -> @human');
+        } else if (msg.target.kind === 'agent') {
+          const agentIds = msg.target.ids?.map(id => `@${id}`).join(', ') || '';
+          targetLabel = chalk.blue(` -> ${agentIds}`);
+        }
+      }
+
+      console.log(`  ${chalk.gray(time)} ${senderColor(`[${sender}]`)}${targetLabel} ${msg.content.substring(0, 100)}${msg.content.length > 100 ? '...' : ''}`);
     }
   });
