@@ -1,58 +1,111 @@
-import { useState, useMemo } from 'react';
-import { User, Bot, Plus, Send, MessageSquare, ListTodo, BookOpen, X } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { User, Bot, Send, MessageSquare, PanelRightClose } from 'lucide-react';
 import { useStore } from '../../store';
-import { TaskCreateModal } from '../taskboard/TaskCreateModal';
 import { ChannelList } from '../chat/ChannelList';
 import { MentionAutocomplete } from '../chat/MentionAutocomplete';
 import { AtAllConfirmModal } from '../discussion/AtAllConfirmModal';
+import { Tooltip } from '../common/Tooltip';
 import { parseMentions, getMentionSuggestions, stripMentions } from '../../utils/mention-parser';
 
-type RightTab = 'chat' | 'tasks' | 'knowledge';
-
-const SIDEBAR_WIDTH = 360;
-
-const TAB_ITEMS = [
-  { id: 'chat' as const, icon: MessageSquare, label: 'Chat' },
-  { id: 'tasks' as const, icon: ListTodo, label: 'Tasks' },
-  { id: 'knowledge' as const, icon: BookOpen, label: 'KB' },
-];
+const MIN_WIDTH = 280;
+const MAX_WIDTH = 560;
+const DEFAULT_WIDTH = 360;
+const COLLAPSED_WIDTH = 56;
 
 export function RightSidebar() {
-  const [activeTab, setActiveTab] = useState<RightTab>('chat');
+  const isCollapsed = useStore((s) => s.views.rightPanelCollapsed);
+  const storedWidth = useStore((s) => s.views.rightPanelWidth);
+  const setIsCollapsed = useStore((s) => s.setRightPanelCollapsed);
+  const setStoredWidth = useStore((s) => s.setRightPanelWidth);
+
+  const [isResizing, setIsResizing] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Use stored width or default
+  const width = storedWidth || DEFAULT_WIDTH;
+
+  const handleMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+  };
+
+  useEffect(() => {
+    if (!isResizing) return;
+
+    document.body.classList.add('resizing-col');
+
+    const handleMouseMove = (e: MouseEvent) => {
+      // For right panel, calculate width from the right edge of the viewport
+      const newWidth = window.innerWidth - e.clientX;
+      const clampedWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, newWidth));
+      setStoredWidth(clampedWidth);
+    };
+
+    const handleMouseUp = () => {
+      setIsResizing(false);
+      document.body.classList.remove('resizing-col');
+    };
+
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+
+    return () => {
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+      document.body.classList.remove('resizing-col');
+    };
+  }, [isResizing, setStoredWidth]);
 
   return (
     <div
-      className="flex flex-col h-full bg-bg-secondary border-l border-border-subtle shrink-0"
-      style={{ width: SIDEBAR_WIDTH }}
+      ref={panelRef}
+      className={`relative flex flex-col h-full bg-bg-secondary border-l border-border-subtle shrink-0 transition-all duration-300 ${isResizing ? 'select-none' : ''}`}
+      style={{ width: isCollapsed ? COLLAPSED_WIDTH : width }}
     >
-      {/* ═══ Tab Bar ═══ */}
-      <div className="flex items-center gap-2 px-5 py-4 border-b border-border-subtle bg-bg-primary/30">
-        {TAB_ITEMS.map((tab) => {
-          const Icon = tab.icon;
-          const isActive = activeTab === tab.id;
-          return (
+      {/* ═══ Collapsed State ═══ */}
+      {isCollapsed ? (
+        <div className="flex flex-col items-center py-4 h-full">
+          <Tooltip content="Open Chat" position="left">
             <button
-              key={tab.id}
-              className={`flex items-center gap-2.5 px-5 py-2.5 rounded-xl text-[13px] font-medium transition-all duration-200 ${
-                isActive
-                  ? 'bg-accent text-bg-base shadow-sm shadow-accent/25'
-                  : 'text-text-secondary hover:text-text-primary hover:bg-bg-hover'
-              }`}
-              onClick={() => setActiveTab(tab.id)}
+              className="w-12 h-12 flex items-center justify-center rounded-xl text-accent hover:bg-accent/20 transition-all"
+              onClick={() => setIsCollapsed(false)}
             >
-              <Icon size={16} strokeWidth={isActive ? 2.5 : 2} />
-              {tab.label}
+              <MessageSquare size={32} />
             </button>
-          );
-        })}
-      </div>
+          </Tooltip>
+        </div>
+      ) : (
+        <>
+          {/* ═══ Resize Handle ═══ */}
+          <div
+            className="absolute top-0 left-0 w-1 h-full cursor-col-resize group z-10"
+            onMouseDown={handleMouseDown}
+          >
+            <div className="absolute inset-y-0 -right-0.5 w-2 transition-colors group-hover:bg-accent/40" />
+          </div>
 
-      {/* ═══ Content ═══ */}
-      <div className="flex-1 overflow-hidden">
-        {activeTab === 'chat' && <ChatPanel />}
-        {activeTab === 'tasks' && <TasksPanel />}
-        {activeTab === 'knowledge' && <KnowledgePanel />}
-      </div>
+          {/* ═══ Header ═══ */}
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle bg-bg-primary/30">
+            <div className="flex items-center gap-2.5">
+              <MessageSquare size={18} className="text-accent" />
+              <span className="text-[14px] font-semibold text-text-primary">Chat</span>
+            </div>
+            <Tooltip content="Close panel" position="left">
+              <button
+                className="p-2 rounded-lg text-text-muted hover:text-text-primary hover:bg-bg-hover transition-all"
+                onClick={() => setIsCollapsed(true)}
+              >
+                <PanelRightClose size={18} />
+              </button>
+            </Tooltip>
+          </div>
+
+          {/* ═══ Content ═══ */}
+          <div className="flex-1 overflow-hidden">
+            <ChatPanel />
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -420,315 +473,3 @@ function ChatPanel() {
   );
 }
 
-function TasksPanel() {
-  const tasks = useStore((s) => s.views.tasks);
-  const sendCommand = useStore((s) => s.sendCommand);
-  const [showCreateModal, setShowCreateModal] = useState(false);
-
-  const handleCreateTask = async (data: {
-    title: string;
-    description: string;
-    acceptanceCriteria: string[];
-  }) => {
-    try {
-      await sendCommand({
-        type: 'task:create',
-        ...data,
-      });
-      setShowCreateModal(false);
-    } catch (error) {
-      console.error('Failed to create task:', error);
-    }
-  };
-
-  const tasksByStatus = {
-    proposed: tasks.filter((t) => t.status === 'proposed'),
-    in_progress: tasks.filter((t) => t.status === 'in_progress'),
-    verify: tasks.filter((t) => t.status === 'verify'),
-    done: tasks.filter((t) => t.status === 'done'),
-  };
-
-  return (
-    <div className="flex flex-col h-full">
-      {/* ═══ Header ═══ */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
-        <span className="text-[13px] text-text-muted font-medium">{tasks.length} tasks</span>
-        <button
-          className="flex items-center gap-2 px-4 py-2 text-[13px] font-medium text-accent hover:bg-accent/10 rounded-xl transition-colors"
-          onClick={() => setShowCreateModal(true)}
-        >
-          <Plus size={16} />
-          Create
-        </button>
-      </div>
-
-      {tasks.length === 0 ? (
-        <div className="flex flex-col items-center justify-center flex-1 text-center p-8 animate-fade-in">
-          <div className="w-16 h-16 rounded-2xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-5">
-            <ListTodo size={32} className="text-text-muted" />
-          </div>
-          <p className="text-[15px] font-medium text-text-secondary mb-2">No Tasks Yet</p>
-          <p className="text-[13px] text-text-muted mb-6 leading-relaxed max-w-[240px]">
-            Create a task or chat with the planner to generate tasks.
-          </p>
-          <button
-            className="flex items-center gap-2 px-5 py-2.5 text-[13px] font-medium bg-accent text-bg-base rounded-xl hover:bg-accent-light transition-colors shadow-sm"
-            onClick={() => setShowCreateModal(true)}
-          >
-            <Plus size={16} />
-            Create Task
-          </button>
-        </div>
-      ) : (
-        <div className="flex-1 overflow-auto p-5 space-y-5">
-          <TaskLane title="Proposed" tasks={tasksByStatus.proposed} status="proposed" />
-          <TaskLane title="In Progress" tasks={tasksByStatus.in_progress} status="in_progress" />
-          <TaskLane title="Verify" tasks={tasksByStatus.verify} status="verify" />
-          <TaskLane title="Done" tasks={tasksByStatus.done} status="done" />
-        </div>
-      )}
-
-      {showCreateModal && (
-        <TaskCreateModal
-          onSubmit={handleCreateTask}
-          onCancel={() => setShowCreateModal(false)}
-        />
-      )}
-    </div>
-  );
-}
-
-const statusConfig: Record<string, { border: string; badge: string }> = {
-  proposed: { border: 'border-l-text-muted', badge: 'bg-bg-elevated text-text-muted' },
-  in_progress: { border: 'border-l-accent', badge: 'bg-accent/15 text-accent' },
-  verify: { border: 'border-l-amber', badge: 'bg-amber/15 text-amber' },
-  done: { border: 'border-l-emerald', badge: 'bg-emerald/15 text-emerald' },
-};
-
-function TaskLane({ title, tasks, status }: { title: string; tasks: any[]; status: string }) {
-  if (tasks.length === 0) return null;
-
-  const config = statusConfig[status] || statusConfig.proposed;
-
-  return (
-    <div>
-      <div className="flex items-center gap-3 mb-3">
-        <span className="text-[11px] font-semibold text-text-muted uppercase tracking-wider">{title}</span>
-        <span className={`px-2.5 py-1 rounded-lg text-[10px] font-bold ${config.badge}`}>
-          {tasks.length}
-        </span>
-      </div>
-      <div className="space-y-3">
-        {tasks.map((task, index) => (
-          <div
-            key={task.taskId}
-            className={`p-4 rounded-xl bg-bg-tertiary/50 border border-border-subtle border-l-[3px] hover:bg-bg-tertiary transition-colors animate-fade-in-up ${config.border}`}
-            style={{ animationDelay: `${index * 30}ms` }}
-          >
-            <div className="text-[14px] font-medium text-text-primary leading-snug">{task.title}</div>
-            {task.assignedTo && (
-              <div className="flex items-center gap-2 mt-3 text-[12px] text-text-muted">
-                <Bot size={12} className="text-accent" />
-                <span>{task.assignedTo}</span>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function KnowledgePanel() {
-  const entries = useStore((s) => s.views.knowledge);
-  const sendCommand = useStore((s) => s.sendCommand);
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newEntry, setNewEntry] = useState({ title: '', content: '', tags: '' });
-
-  const handleAddEntry = async () => {
-    if (!newEntry.title.trim() || !newEntry.content.trim()) return;
-
-    try {
-      await sendCommand({
-        type: 'knowledge:update',
-        title: newEntry.title.trim(),
-        content: newEntry.content.trim(),
-        tags: newEntry.tags.split(',').map(t => t.trim()).filter(Boolean),
-      });
-      setNewEntry({ title: '', content: '', tags: '' });
-      setShowAddModal(false);
-    } catch (error) {
-      console.error('Failed to add knowledge entry:', error);
-    }
-  };
-
-  return (
-    <div className="flex flex-col h-full">
-      {/* ═══ Header ═══ */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border-subtle">
-        <span className="text-[13px] text-text-muted font-medium">{entries.length} entries</span>
-        <button
-          className="flex items-center gap-2 px-4 py-2 text-[13px] font-medium text-accent hover:bg-accent/10 rounded-xl transition-colors"
-          onClick={() => setShowAddModal(true)}
-        >
-          <Plus size={16} />
-          Add
-        </button>
-      </div>
-
-      {entries.length === 0 ? (
-        <div className="flex flex-col items-center justify-center flex-1 text-center p-8 animate-fade-in">
-          <div className="w-16 h-16 rounded-2xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-5">
-            <BookOpen size={32} className="text-text-muted" />
-          </div>
-          <p className="text-[15px] font-medium text-text-secondary mb-2">No Entries Yet</p>
-          <p className="text-[13px] text-text-muted mb-6 leading-relaxed max-w-[240px]">
-            Add notes, decisions, and learnings here.
-          </p>
-          <button
-            className="flex items-center gap-2 px-5 py-2.5 text-[13px] font-medium bg-accent text-bg-base rounded-xl hover:bg-accent-light transition-colors shadow-sm"
-            onClick={() => setShowAddModal(true)}
-          >
-            <Plus size={16} />
-            Add Entry
-          </button>
-        </div>
-      ) : (
-        <div className="flex-1 overflow-auto p-5 space-y-4">
-          {entries.map((entry, index) => (
-            <div
-              key={entry.entryId}
-              className="p-5 rounded-xl bg-bg-tertiary/50 border border-border-subtle hover:bg-bg-tertiary transition-colors cursor-pointer animate-fade-in-up"
-              style={{ animationDelay: `${index * 30}ms` }}
-            >
-              <div className="text-[14px] font-medium text-text-primary mb-2">{entry.title}</div>
-              <div className="text-[13px] text-text-secondary line-clamp-2 leading-relaxed">
-                {entry.content.slice(0, 100)}
-                {entry.content.length > 100 ? '...' : ''}
-              </div>
-              {entry.tags && entry.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mt-4">
-                  {entry.tags.map(tag => (
-                    <span key={tag} className="px-2.5 py-1 text-[11px] font-medium rounded-lg bg-bg-elevated text-text-muted border border-border-subtle">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ═══ Add Entry Modal ═══ */}
-      {showAddModal && (
-        <div
-          className="fixed inset-0 bg-black/70 backdrop-blur-md flex items-center justify-center z-[1000] animate-fade-in"
-          onClick={() => setShowAddModal(false)}
-        >
-          <div
-            className="bg-bg-secondary border border-border-subtle rounded-2xl shadow-2xl shadow-black/40 w-full max-w-[540px] animate-scale-in"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* ═══ Header ═══ */}
-            <div
-              className="flex items-center justify-between border-b border-border-subtle bg-gradient-to-b from-bg-tertiary/50 to-transparent"
-              style={{ padding: '28px 32px' }}
-            >
-              <div>
-                <h3 className="text-[20px] font-semibold text-text-primary tracking-tight">Add Knowledge Entry</h3>
-                <p className="text-[14px] text-text-muted" style={{ marginTop: '6px' }}>Capture notes, decisions, or learnings</p>
-              </div>
-              <button
-                className="p-3 rounded-xl text-text-muted hover:text-text-primary hover:bg-bg-hover transition-all"
-                onClick={() => setShowAddModal(false)}
-              >
-                <X size={22} />
-              </button>
-            </div>
-
-            {/* ═══ Form Body ═══ */}
-            <div style={{ padding: '32px' }}>
-              {/* Title Field */}
-              <div style={{ marginBottom: '32px' }}>
-                <label
-                  className="block text-[11px] font-bold text-text-secondary uppercase tracking-widest"
-                  style={{ marginBottom: '12px' }}
-                >
-                  Title <span className="text-error">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={newEntry.title}
-                  onChange={(e) => setNewEntry({ ...newEntry, title: e.target.value })}
-                  placeholder="Entry title"
-                  autoFocus
-                  className="w-full bg-bg-tertiary border border-border-subtle rounded-xl text-[15px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all"
-                  style={{ padding: '16px 20px' }}
-                />
-              </div>
-
-              {/* Content Field */}
-              <div style={{ marginBottom: '32px' }}>
-                <label
-                  className="block text-[11px] font-bold text-text-secondary uppercase tracking-widest"
-                  style={{ marginBottom: '12px' }}
-                >
-                  Content <span className="text-error">*</span>
-                </label>
-                <textarea
-                  value={newEntry.content}
-                  onChange={(e) => setNewEntry({ ...newEntry, content: e.target.value })}
-                  placeholder="Write your note here..."
-                  rows={5}
-                  className="w-full bg-bg-tertiary border border-border-subtle rounded-xl text-[15px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none resize-none transition-all leading-relaxed"
-                  style={{ padding: '16px 20px' }}
-                />
-              </div>
-
-              {/* Tags Field */}
-              <div>
-                <label
-                  className="block text-[11px] font-bold text-text-secondary uppercase tracking-widest"
-                  style={{ marginBottom: '12px' }}
-                >
-                  Tags
-                </label>
-                <input
-                  type="text"
-                  value={newEntry.tags}
-                  onChange={(e) => setNewEntry({ ...newEntry, tags: e.target.value })}
-                  placeholder="architecture, decision, todo (comma separated)"
-                  className="w-full bg-bg-tertiary border border-border-subtle rounded-xl text-[15px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all"
-                  style={{ padding: '16px 20px' }}
-                />
-              </div>
-            </div>
-
-            {/* ═══ Footer Actions ═══ */}
-            <div
-              className="flex justify-end gap-4 border-t border-border-subtle bg-bg-primary/40 rounded-b-2xl"
-              style={{ padding: '24px 32px' }}
-            >
-              <button
-                className="text-[14px] font-medium text-text-secondary hover:text-text-primary bg-bg-tertiary border border-border-subtle rounded-xl hover:bg-bg-hover transition-all"
-                style={{ padding: '14px 24px' }}
-                onClick={() => setShowAddModal(false)}
-              >
-                Cancel
-              </button>
-              <button
-                className="text-[14px] font-semibold text-bg-base bg-accent hover:bg-accent-light rounded-xl transition-all disabled:opacity-30 disabled:cursor-not-allowed shadow-md shadow-accent/20 hover:shadow-lg hover:shadow-accent/30"
-                style={{ padding: '14px 24px' }}
-                onClick={handleAddEntry}
-                disabled={!newEntry.title.trim() || !newEntry.content.trim()}
-              >
-                Add Entry
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}

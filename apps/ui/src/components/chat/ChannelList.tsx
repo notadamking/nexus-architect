@@ -1,14 +1,25 @@
-import { useState } from 'react';
-import { Hash, AtSign, Sparkles, Zap, Code2, Brain, Plus, X, MessageCircle, ChevronDown } from 'lucide-react';
-import type { AgentView } from '@nexus/shared';
-import type { PlannerState, CustomChannel } from '../../store';
-import { UnreadBadge } from './UnreadBadge';
+import { useState } from "react";
+import {
+  Hash,
+  AtSign,
+  Sparkles,
+  Zap,
+  Code2,
+  Brain,
+  Plus,
+  X,
+  MessageCircle,
+  ChevronDown,
+} from "lucide-react";
+import type { AgentView } from "@nexus/shared";
+import type { PlannerState, CustomChannel } from "../../store";
+import { UnreadBadge } from "./UnreadBadge";
 
 // Agent type to icon mapping
 const AGENT_TYPE_ICONS: Record<string, typeof Sparkles> = {
-  'claude-code': Sparkles,
-  'codex': Zap,
-  'opencode': Code2,
+  "claude-code": Sparkles,
+  codex: Zap,
+  opencode: Code2,
 };
 
 interface ChannelListProps {
@@ -52,9 +63,10 @@ function ChannelItem({
       className={`
         group relative flex items-center gap-2.5 w-full pl-3 pr-2 py-2 rounded-lg cursor-pointer
         transition-all duration-150 ease-out
-        ${isSelected
-          ? 'bg-gradient-to-r from-accent/12 to-accent/6 shadow-[inset_0_0_0_1px_rgba(6,182,212,0.15)]'
-          : 'hover:bg-bg-hover/60'
+        ${
+          isSelected
+            ? "bg-gradient-to-r from-accent/12 to-accent/6 shadow-[inset_0_0_0_1px_rgba(6,182,212,0.15)]"
+            : "hover:bg-bg-hover/60"
         }
       `}
       onClick={onClick}
@@ -64,7 +76,7 @@ function ChannelItem({
         className={`
           absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 rounded-r-full
           transition-all duration-200 ease-out
-          ${isSelected ? 'bg-accent opacity-100' : 'bg-transparent opacity-0 group-hover:bg-text-muted/30 group-hover:opacity-100'}
+          ${isSelected ? "bg-accent opacity-100" : "bg-transparent opacity-0 group-hover:bg-text-muted/30 group-hover:opacity-100"}
         `}
       />
 
@@ -73,9 +85,10 @@ function ChannelItem({
         className={`
           relative flex items-center justify-center w-7 h-7 rounded-md shrink-0
           transition-all duration-150
-          ${isSelected
-            ? 'bg-accent/15'
-            : 'bg-bg-tertiary/80 group-hover:bg-bg-elevated'
+          ${
+            isSelected
+              ? "bg-accent/15"
+              : "bg-bg-tertiary/80 group-hover:bg-bg-elevated"
           }
         `}
       >
@@ -83,16 +96,18 @@ function ChannelItem({
           size={15}
           className={`
             transition-colors duration-150
-            ${iconClassName || (isSelected ? 'text-accent' : 'text-text-muted group-hover:text-text-secondary')}
+            ${iconClassName || (isSelected ? "text-accent" : "text-text-muted group-hover:text-text-secondary")}
           `}
         />
         {showStatusDot && (
           <span
             className={`
               absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-bg-secondary
-              ${statusColor || 'bg-emerald'}
+              ${statusColor || "bg-emerald"}
             `}
-            style={{ boxShadow: `0 0 6px ${statusColor === 'bg-amber' ? 'var(--color-amber)' : 'var(--color-emerald)'}40` }}
+            style={{
+              boxShadow: `0 0 6px ${statusColor === "bg-amber" ? "var(--color-amber)" : "var(--color-emerald)"}40`,
+            }}
           />
         )}
       </div>
@@ -102,11 +117,12 @@ function ChannelItem({
         <span
           className={`
             text-[13px] font-medium truncate transition-colors duration-150
-            ${isSelected
-              ? 'text-text-primary'
-              : unreadCount && unreadCount > 0
-                ? 'text-text-primary font-semibold'
-                : 'text-text-secondary group-hover:text-text-primary'
+            ${
+              isSelected
+                ? "text-text-primary"
+                : unreadCount && unreadCount > 0
+                  ? "text-text-primary font-semibold"
+                  : "text-text-secondary group-hover:text-text-primary"
             }
           `}
         >
@@ -168,7 +184,7 @@ function SectionHeader({
         {onToggle && (
           <ChevronDown
             size={12}
-            className={`transition-transform duration-200 ${collapsed ? '-rotate-90' : ''}`}
+            className={`transition-transform duration-200 ${collapsed ? "-rotate-90" : ""}`}
           />
         )}
         <span>{title}</span>
@@ -195,32 +211,36 @@ export function ChannelList({
   onSelectAgent,
 }: ChannelListProps) {
   const [showCreateInput, setShowCreateInput] = useState(false);
-  const [newChannelName, setNewChannelName] = useState('');
+  const [newChannelName, setNewChannelName] = useState("");
   const [channelsCollapsed, setChannelsCollapsed] = useState(false);
   const [agentsCollapsed, setAgentsCollapsed] = useState(false);
 
   // Calculate total unread for "All" badge
-  const totalUnread = Object.values(unreadCounts).reduce((sum, count) => sum + count, 0);
+  const totalUnread = Object.values(unreadCounts).reduce(
+    (sum, count) => sum + count,
+    0
+  );
 
   const handleCreateChannel = () => {
     if (newChannelName.trim()) {
       onCreateChannel(newChannelName.trim());
-      setNewChannelName('');
+      setNewChannelName("");
       setShowCreateInput(false);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       e.preventDefault();
       handleCreateChannel();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === "Escape") {
       setShowCreateInput(false);
-      setNewChannelName('');
+      setNewChannelName("");
     }
   };
 
-  const hasAgents = agents.length > 0 || (planner?.running && planner.plannerId);
+  const hasAgents =
+    agents.length > 0 || (planner?.running && planner.plannerId);
 
   return (
     <div className="flex flex-col">
@@ -242,18 +262,16 @@ export function ChannelList({
         collapsed={channelsCollapsed}
         onToggle={() => setChannelsCollapsed(!channelsCollapsed)}
         action={
-          !channelsCollapsed ? (
-            <button
-              className="p-1 rounded-md text-text-muted hover:text-accent hover:bg-accent/10 transition-all duration-150"
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowCreateInput(true);
-              }}
-              title="Create channel"
-            >
-              <Plus size={13} strokeWidth={2.5} />
-            </button>
-          ) : null
+          <button
+            className="p-1 rounded-md text-text-muted hover:text-accent hover:bg-accent/10 transition-all duration-150"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowCreateInput(true);
+            }}
+            title="Create channel"
+          >
+            <Plus size={13} strokeWidth={2.5} />
+          </button>
         }
       />
 
@@ -286,7 +304,7 @@ export function ChannelList({
                   className="p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors"
                   onClick={() => {
                     setShowCreateInput(false);
-                    setNewChannelName('');
+                    setNewChannelName("");
                   }}
                 >
                   <X size={12} />
@@ -355,7 +373,9 @@ export function ChannelList({
                     label={agent.name}
                     unreadCount={unreadCounts[agent.agentId]}
                     showStatusDot
-                    statusColor={agent.status === 'running' ? 'bg-emerald' : 'bg-amber'}
+                    statusColor={
+                      agent.status === "running" ? "bg-emerald" : "bg-amber"
+                    }
                   />
                 );
               })}

@@ -1,16 +1,49 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
-import { FolderTree, Activity, GitBranch, Users, Bot, Plus, Trash2, Sparkles, Zap, Code2, Play, StopCircle, Wifi, WifiOff, Loader2 as LoaderIcon, AlertCircle } from 'lucide-react';
-import { useStore, LeftPanelTab } from '../../store';
-import { ConfirmDialog } from '../common/ConfirmDialog';
-import { FileTree } from '../filetree/index.js';
-import { Tooltip } from '../common/Tooltip';
+import { useState, useCallback, useRef, useEffect } from "react";
+import {
+  FolderTree,
+  Activity,
+  GitBranch,
+  Users,
+  Bot,
+  Plus,
+  Trash2,
+  Sparkles,
+  Zap,
+  Code2,
+  Play,
+  StopCircle,
+  Wifi,
+  WifiOff,
+  Loader2 as LoaderIcon,
+  AlertCircle,
+  ServerOff,
+} from "lucide-react";
+import { useStore, LeftPanelTab } from "../../store";
+import { ConfirmDialog } from "../common/ConfirmDialog";
+import { FileTree } from "../filetree/index.js";
+import { Tooltip } from "../common/Tooltip";
 
-type AgentType = 'claude-code' | 'codex' | 'opencode';
+type AgentType = "claude-code" | "codex" | "opencode";
 
-const AGENT_TYPES: { value: AgentType; label: string; description: string; Icon: typeof Bot }[] = [
-  { value: 'claude-code', label: 'Claude Code', description: 'Anthropic Claude', Icon: Sparkles },
-  { value: 'codex', label: 'Codex', description: 'OpenAI Codex', Icon: Zap },
-  { value: 'opencode', label: 'OpenCode', description: 'Open source', Icon: Code2 },
+const AGENT_TYPES: {
+  value: AgentType;
+  label: string;
+  description: string;
+  Icon: typeof Bot;
+}[] = [
+  {
+    value: "claude-code",
+    label: "Claude Code",
+    description: "Anthropic Claude",
+    Icon: Sparkles,
+  },
+  { value: "codex", label: "Codex", description: "OpenAI Codex", Icon: Zap },
+  {
+    value: "opencode",
+    label: "OpenCode",
+    description: "Open source",
+    Icon: Code2,
+  },
 ];
 
 const MIN_WIDTH = 280;
@@ -18,10 +51,10 @@ const MAX_WIDTH = 560;
 const DEFAULT_WIDTH = 400;
 
 const TAB_ITEMS = [
-  { id: 'fleet' as const, icon: Users, label: 'Fleet' },
-  { id: 'files' as const, icon: FolderTree, label: 'Files' },
-  { id: 'health' as const, icon: Activity, label: 'Health' },
-  { id: 'vcs' as const, icon: GitBranch, label: 'VCS' },
+  { id: "fleet" as const, icon: Users, label: "Fleet" },
+  { id: "files" as const, icon: FolderTree, label: "Files" },
+  { id: "health" as const, icon: Activity, label: "Health" },
+  { id: "vcs" as const, icon: GitBranch, label: "VCS" },
 ];
 
 export function LeftPanel() {
@@ -37,16 +70,19 @@ export function LeftPanel() {
   const connectionState = useStore((s) => s.connection.state);
   const isOnline = useStore((s) => s.connection.isOnline);
 
-  const handleTabClick = useCallback((tabId: LeftPanelTab) => {
-    if (activeTab === tabId && !isCollapsed) {
-      // Clicking active tab when open - collapse the panel
-      setIsCollapsed(true);
-    } else {
-      // Clicking different tab or when collapsed - open to that tab
-      setActiveTab(tabId);
-      setIsCollapsed(false);
-    }
-  }, [activeTab, isCollapsed, setActiveTab, setIsCollapsed]);
+  const handleTabClick = useCallback(
+    (tabId: LeftPanelTab) => {
+      if (activeTab === tabId && !isCollapsed) {
+        // Clicking active tab when open - collapse the panel
+        setIsCollapsed(true);
+      } else {
+        // Clicking different tab or when collapsed - open to that tab
+        setActiveTab(tabId);
+        setIsCollapsed(false);
+      }
+    },
+    [activeTab, isCollapsed, setActiveTab, setIsCollapsed]
+  );
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -56,7 +92,7 @@ export function LeftPanel() {
   useEffect(() => {
     if (!isResizing) return;
 
-    document.body.classList.add('resizing-col');
+    document.body.classList.add("resizing-col");
 
     const handleMouseMove = (e: MouseEvent) => {
       const newWidth = e.clientX;
@@ -65,46 +101,78 @@ export function LeftPanel() {
 
     const handleMouseUp = () => {
       setIsResizing(false);
-      document.body.classList.remove('resizing-col');
+      document.body.classList.remove("resizing-col");
     };
 
-    document.addEventListener('mousemove', handleMouseMove);
-    document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
 
     return () => {
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
-      document.body.classList.remove('resizing-col');
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+      document.body.classList.remove("resizing-col");
     };
   }, [isResizing]);
 
   // Connection status config - prioritize internet connectivity
-  const statusConfig: Record<string, { color: string; Icon: typeof Wifi; label: string }> = {
-    connected: { color: 'bg-emerald', Icon: Wifi, label: 'Connected' },
-    connecting: { color: 'bg-amber', Icon: LoaderIcon, label: 'Connecting' },
-    disconnected: { color: 'bg-text-muted', Icon: WifiOff, label: 'Disconnected' },
-    error: { color: 'bg-error', Icon: AlertCircle, label: 'Error' },
-    offline: { color: 'bg-error', Icon: WifiOff, label: 'Offline' },
+  const statusConfig: Record<
+    string,
+    { color: string; Icon: typeof Wifi; label: string }
+  > = {
+    connected: { color: "bg-emerald", Icon: Wifi, label: "Connected" },
+    connecting: { color: "bg-amber", Icon: LoaderIcon, label: "Connecting" },
+    disconnected: {
+      color: "bg-text-muted",
+      Icon: ServerOff,
+      label: "Server Disconnected",
+    },
+    error: { color: "bg-error", Icon: AlertCircle, label: "Error" },
+    offline: { color: "bg-error", Icon: WifiOff, label: "Network Offline" },
   };
-  const effectiveState = !isOnline ? 'offline' : connectionState;
+  const effectiveState = !isOnline ? "offline" : connectionState;
   const connStatus = statusConfig[effectiveState] || statusConfig.disconnected;
   const ConnIcon = connStatus.Icon;
 
   return (
     <div
-      className={`relative flex bg-bg-secondary border-r border-border-subtle transition-all duration-300 ${isResizing ? 'select-none' : ''}`}
+      className={`relative flex bg-bg-secondary border-r border-border-subtle transition-all duration-300 ${isResizing ? "select-none" : ""}`}
       ref={panelRef}
       style={{ width: isCollapsed ? 72 : width }}
     >
       {/* ═══ Vertical Tab Strip ═══ */}
       <div className="flex flex-col items-center w-[72px] py-4 px-3 border-r border-border-subtle bg-bg-primary/50 shrink-0">
         {/* ─── Brand Logo ─── */}
-        <div className="relative mb-6 group cursor-default" title="Nexus Architect">
+        <div
+          className="relative mb-6 group cursor-default"
+          title="Nexus Architect"
+        >
           <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-accent via-accent to-cyan flex items-center justify-center shadow-lg shadow-accent/20 transition-transform duration-200 group-hover:scale-105">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-bg-base">
-              <path d="M12 2L2 7L12 12L22 7L12 2Z" fill="currentColor" opacity="0.9"/>
-              <path d="M2 17L12 22L22 17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-              <path d="M2 12L12 17L22 12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              className="text-bg-base"
+            >
+              <path
+                d="M12 2L2 7L12 12L22 7L12 2Z"
+                fill="currentColor"
+                opacity="0.9"
+              />
+              <path
+                d="M2 17L12 22L22 17"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M2 12L12 17L22 12"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
             </svg>
           </div>
           <div className="absolute -inset-1 rounded-xl bg-accent/25 blur-md -z-10 opacity-60" />
@@ -123,12 +191,20 @@ export function LeftPanel() {
                 key={tab.id}
                 className={`relative w-11 h-11 flex items-center justify-center rounded-xl transition-all duration-200 ${
                   isActive
-                    ? 'bg-accent text-bg-base shadow-md shadow-accent/25'
-                    : 'text-text-muted hover:text-text-secondary hover:bg-bg-hover'
+                    ? "bg-accent text-bg-base shadow-md shadow-accent/25"
+                    : "text-text-muted hover:text-text-secondary hover:bg-bg-hover"
                 }`}
                 onClick={() => handleTabClick(tab.id)}
-                title={isCollapsed ? `Open ${tab.label}` : (activeTab === tab.id ? `Close ${tab.label}` : tab.label)}
-                data-testid={tab.id === 'files' ? 'left-panel-files-tab' : undefined}
+                title={
+                  isCollapsed
+                    ? `Open ${tab.label}`
+                    : activeTab === tab.id
+                      ? `Close ${tab.label}`
+                      : tab.label
+                }
+                data-testid={
+                  tab.id === "files" ? "left-panel-files-tab" : undefined
+                }
               >
                 <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
                 {isActive && (
@@ -142,14 +218,12 @@ export function LeftPanel() {
         {/* ─── Connection Status ─── */}
         <div className="mt-4 pt-4 border-t border-border-subtle/50 w-full flex justify-center">
           <Tooltip content={connStatus.label} position="right">
-            <div
-              className="relative w-11 h-11 flex items-center justify-center rounded-xl bg-bg-tertiary/50 border border-border-subtle transition-all hover:bg-bg-hover group cursor-default"
-            >
+            <div className="relative w-11 h-11 flex items-center justify-center rounded-xl bg-bg-tertiary/50 border border-border-subtle transition-all hover:bg-bg-hover group cursor-default">
               <ConnIcon
                 size={18}
-                className={`${effectiveState === 'connecting' ? 'animate-spin text-amber' : effectiveState === 'connected' ? 'text-emerald' : 'text-error'}`}
+                className={`${effectiveState === "connecting" ? "animate-spin text-amber" : effectiveState === "connected" ? "text-emerald" : "text-error"}`}
               />
-              {effectiveState === 'connected' && (
+              {effectiveState === "connected" && (
                 <div className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald">
                   <div className="absolute inset-0 rounded-full bg-emerald animate-ping opacity-50" />
                 </div>
@@ -162,10 +236,10 @@ export function LeftPanel() {
       {/* ═══ Content Area ═══ */}
       {!isCollapsed && (
         <div className="flex-1 flex flex-col overflow-hidden min-w-0 animate-fade-in">
-          {activeTab === 'fleet' && <FleetPanel />}
-          {activeTab === 'files' && <FileTreePanel />}
-          {activeTab === 'health' && <HealthPanel />}
-          {activeTab === 'vcs' && <VCSPanel />}
+          {activeTab === "fleet" && <FleetPanel />}
+          {activeTab === "files" && <FileTreePanel />}
+          {activeTab === "health" && <HealthPanel />}
+          {activeTab === "vcs" && <VCSPanel />}
         </div>
       )}
 
@@ -191,60 +265,67 @@ function FleetPanel() {
     isOpen: boolean;
     agentId: string;
     agentName: string;
-  }>({ isOpen: false, agentId: '', agentName: '' });
+  }>({ isOpen: false, agentId: "", agentName: "" });
 
   // Planner state
   const planner = useStore((s) => s.views.planner);
-  const [selectedPlannerType, setSelectedPlannerType] = useState<AgentType>('claude-code');
+  const [selectedPlannerType, setSelectedPlannerType] =
+    useState<AgentType>("claude-code");
   const [isPlannerLoading, setIsPlannerLoading] = useState(false);
   const isPlannerRunning = planner?.running ?? false;
 
-  const handleSpawnAgent = useCallback(async (agentType: AgentType) => {
-    if (isSpawning) return;
-    setIsSpawning(true);
-    try {
-      await sendCommand({
-        type: 'agent:spawn',
-        agentType,
-      });
-    } catch (error) {
-      console.error('Failed to spawn agent:', error);
-    } finally {
-      setIsSpawning(false);
-    }
-  }, [isSpawning, sendCommand]);
+  const handleSpawnAgent = useCallback(
+    async (agentType: AgentType) => {
+      if (isSpawning) return;
+      setIsSpawning(true);
+      try {
+        await sendCommand({
+          type: "agent:spawn",
+          agentType,
+        });
+      } catch (error) {
+        console.error("Failed to spawn agent:", error);
+      } finally {
+        setIsSpawning(false);
+      }
+    },
+    [isSpawning, sendCommand]
+  );
 
-  const handleRequestTerminate = useCallback((agentId: string, agentName: string) => {
-    setTerminateConfirm({ isOpen: true, agentId, agentName });
-  }, []);
+  const handleRequestTerminate = useCallback(
+    (agentId: string, agentName: string) => {
+      setTerminateConfirm({ isOpen: true, agentId, agentName });
+    },
+    []
+  );
 
   const handleConfirmTerminate = useCallback(async () => {
     const { agentId } = terminateConfirm;
-    setTerminateConfirm({ isOpen: false, agentId: '', agentName: '' });
+    setTerminateConfirm({ isOpen: false, agentId: "", agentName: "" });
     try {
       await sendCommand({
-        type: 'agent:terminate',
+        type: "agent:terminate",
         agentId,
-        reason: 'manual',
+        reason: "manual",
       });
     } catch (error) {
-      console.error('Failed to terminate agent:', error);
+      console.error("Failed to terminate agent:", error);
     }
   }, [terminateConfirm, sendCommand]);
 
   const handleCancelTerminate = useCallback(() => {
-    setTerminateConfirm({ isOpen: false, agentId: '', agentName: '' });
+    setTerminateConfirm({ isOpen: false, agentId: "", agentName: "" });
   }, []);
 
   const handleStartPlanner = useCallback(async () => {
     setIsPlannerLoading(true);
     try {
       await sendCommand({
-        type: 'planner:spawn',
+        type: "planner:spawn",
         plannerType: selectedPlannerType,
       });
     } catch (error) {
-      console.error('Failed to start planner:', error);
+      console.error("Failed to start planner:", error);
     } finally {
       setIsPlannerLoading(false);
     }
@@ -254,24 +335,26 @@ function FleetPanel() {
     setIsPlannerLoading(true);
     try {
       await sendCommand({
-        type: 'planner:terminate',
+        type: "planner:terminate",
       });
     } catch (error) {
-      console.error('Failed to stop planner:', error);
+      console.error("Failed to stop planner:", error);
     } finally {
       setIsPlannerLoading(false);
     }
   }, [sendCommand]);
 
-  const isConnected = connectionState === 'connected';
-  const runningAgents = agents.filter((a) => a.status === 'running');
+  const isConnected = connectionState === "connected";
+  const runningAgents = agents.filter((a) => a.status === "running");
 
   return (
     <div className="flex flex-col h-full">
       {/* ═══ Header ═══ */}
       <div className="flex items-center gap-3 px-6 py-5 border-b border-border-subtle bg-bg-primary/30">
         <div className="w-2.5 h-2.5 rounded-full bg-emerald shadow-sm shadow-emerald/50" />
-        <h3 className="text-[15px] font-semibold text-text-primary tracking-tight">Agent Fleet</h3>
+        <h3 className="text-[15px] font-semibold text-text-primary tracking-tight">
+          Agent Fleet
+        </h3>
       </div>
 
       <div className="flex-1 overflow-auto">
@@ -288,7 +371,7 @@ function FleetPanel() {
               {isPlannerRunning ? (
                 <>
                   <span className="text-[11px] font-medium py-1 px-2 rounded-full bg-purple-500/15 text-purple-400">
-                    {planner?.plannerType || 'running'}
+                    {planner?.plannerType || "running"}
                   </span>
                   <button
                     className="flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-error/15 text-error hover:bg-error/25 border border-error/20 transition-colors disabled:opacity-50 text-[11px] font-semibold"
@@ -305,7 +388,9 @@ function FleetPanel() {
                   <select
                     className="bg-bg-elevated border border-border-subtle rounded px-2 py-1 text-[11px] text-text-secondary focus:outline-none focus:border-accent"
                     value={selectedPlannerType}
-                    onChange={(e) => setSelectedPlannerType(e.target.value as AgentType)}
+                    onChange={(e) =>
+                      setSelectedPlannerType(e.target.value as AgentType)
+                    }
                     disabled={isPlannerLoading}
                   >
                     {AGENT_TYPES.map((type) => (
@@ -348,8 +433,12 @@ function FleetPanel() {
                     <AgentIcon size={22} className="text-accent" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <div className="text-[14px] font-medium text-text-primary truncate">{agent.label}</div>
-                    <div className="text-[12px] text-text-muted truncate mt-0.5">{agent.description}</div>
+                    <div className="text-[14px] font-medium text-text-primary truncate">
+                      {agent.label}
+                    </div>
+                    <div className="text-[12px] text-text-muted truncate mt-0.5">
+                      {agent.description}
+                    </div>
                   </div>
                   <div className="w-8 h-8 rounded-lg bg-bg-hover flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                     <Plus size={16} className="text-accent" />
@@ -379,8 +468,12 @@ function FleetPanel() {
               <div className="w-16 h-16 rounded-xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-5">
                 <Bot size={28} className="text-text-muted" />
               </div>
-              <p className="text-[15px] text-text-muted font-medium">No agents running</p>
-              <p className="text-[13px] text-text-muted/70 mt-2">Spawn an agent to get started</p>
+              <p className="text-[15px] text-text-muted font-medium">
+                No agents running
+              </p>
+              <p className="text-[13px] text-text-muted/70 mt-2">
+                Spawn an agent to get started
+              </p>
             </div>
           ) : (
             <div className="flex flex-col gap-4">
@@ -399,11 +492,18 @@ function FleetPanel() {
                     <span className="block text-[14px] font-medium text-text-primary truncate">
                       {agent.name || agent.agentId}
                     </span>
-                    <span className="block text-[12px] text-emerald font-medium mt-0.5">Running</span>
+                    <span className="block text-[12px] text-emerald font-medium mt-0.5">
+                      Running
+                    </span>
                   </div>
                   <button
                     className="p-2.5 rounded-lg hover:bg-error/15 text-text-muted hover:text-error transition-all"
-                    onClick={() => handleRequestTerminate(agent.agentId, agent.name || agent.agentId)}
+                    onClick={() =>
+                      handleRequestTerminate(
+                        agent.agentId,
+                        agent.name || agent.agentId
+                      )
+                    }
                     title="Terminate agent"
                   >
                     <Trash2 size={16} />
@@ -438,14 +538,18 @@ function HealthPanel() {
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-5 py-4 border-b border-border-subtle bg-bg-primary/30">
         <div className="w-2 h-2 rounded-full bg-emerald shadow-sm shadow-emerald/50" />
-        <h3 className="text-[14px] font-semibold text-text-primary tracking-tight">System Health</h3>
+        <h3 className="text-[14px] font-semibold text-text-primary tracking-tight">
+          System Health
+        </h3>
       </div>
       <div className="flex-1 p-5">
         <div className="flex flex-col items-center justify-center h-full text-center">
           <div className="w-12 h-12 rounded-xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-4">
             <Activity size={24} className="text-text-muted" />
           </div>
-          <p className="text-[14px] font-medium text-text-secondary mb-1">All Systems Operational</p>
+          <p className="text-[14px] font-medium text-text-secondary mb-1">
+            All Systems Operational
+          </p>
           <p className="text-[12px] text-text-muted max-w-[200px]">
             Engine health metrics will appear here when available
           </p>
@@ -460,14 +564,18 @@ function VCSPanel() {
     <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-5 py-4 border-b border-border-subtle bg-bg-primary/30">
         <div className="w-2 h-2 rounded-full bg-violet shadow-sm shadow-violet/50" />
-        <h3 className="text-[14px] font-semibold text-text-primary tracking-tight">Version Control</h3>
+        <h3 className="text-[14px] font-semibold text-text-primary tracking-tight">
+          Version Control
+        </h3>
       </div>
       <div className="flex-1 p-5">
         <div className="flex flex-col items-center justify-center h-full text-center">
           <div className="w-12 h-12 rounded-xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-4">
             <GitBranch size={24} className="text-text-muted" />
           </div>
-          <p className="text-[14px] font-medium text-text-secondary mb-1">No Checkpoints</p>
+          <p className="text-[14px] font-medium text-text-secondary mb-1">
+            No Checkpoints
+          </p>
           <p className="text-[12px] text-text-muted max-w-[200px]">
             Checkpoints and commits will be tracked here
           </p>
