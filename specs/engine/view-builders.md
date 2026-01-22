@@ -267,6 +267,41 @@ interface PlanNode {
 
 ---
 
+## CheckpointsViewBuilder
+
+**File:** `checkpoints.json`
+
+**State:** `Map<checkpointId, CheckpointView>`
+
+### Tracked Events
+
+| Event | Action |
+|-------|--------|
+| `CheckpointCreated` | Create checkpoint with timestamp, reason, commit hash |
+
+### CheckpointView Structure
+
+```typescript
+{
+  checkpointId: string
+  commitHash: string
+  timestamp: string
+  reason: 'manual' | 'task_complete' | 'green' | 'time_based'
+  description?: string
+  taskId?: string
+}
+```
+
+### Helper Methods
+
+| Method | Description |
+|--------|-------------|
+| `getCheckpoints()` | Get all checkpoints sorted by timestamp (newest first) |
+| `getCheckpoint(id)` | Get checkpoint by ID |
+| `getCheckpointByCommit(hash)` | Find checkpoint by commit hash |
+
+---
+
 ## Rebuild Process
 
 When views need regeneration (e.g., missing files):
@@ -306,3 +341,4 @@ async rebuildFromEvents() {
 | `apps/engine/src/views/builders/locks-view.ts` | Locks view |
 | `apps/engine/src/views/builders/plan-view.ts` | Plan view |
 | `apps/engine/src/views/builders/knowledge-view.ts` | Knowledge view |
+| `apps/engine/src/views/builders/checkpoints-view.ts` | Checkpoints view |

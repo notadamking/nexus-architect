@@ -58,11 +58,17 @@ Manages agents and planner:
 
 ### Health Tab
 
-- **HealthPanel** — Engine stats (placeholder)
+- **HealthPanel** — Engine stats and system health metrics
 
 ### VCS Tab
 
-- **VCSViewer** — Checkpoint history and git info
+- **VCSPanel** — Version Control panel with:
+  - Checkpoint history list (sorted newest first)
+  - Create checkpoint button for manual checkpoints
+  - Reason icons (manual, task complete, green build, auto)
+  - Commit hash display with copy-to-clipboard
+  - Time travel button to view historical state
+  - Support for `CheckpointCreated` events
 
 ---
 
