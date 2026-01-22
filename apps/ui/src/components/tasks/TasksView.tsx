@@ -170,6 +170,17 @@ export function TasksView() {
     }
   };
 
+  const handleDeleteTask = async (taskId: string) => {
+    try {
+      await sendCommand({
+        type: 'task:delete',
+        taskId,
+      });
+    } catch (error) {
+      console.error('Failed to delete task:', error);
+    }
+  };
+
   return (
     <div className="h-full flex flex-col">
       {/* Toolbar */}
@@ -190,6 +201,7 @@ export function TasksView() {
             onStatusChange={handleStatusChange}
             onPriorityChange={handlePriorityChange}
             onAssigneeChange={handleAssigneeChange}
+            onDelete={handleDeleteTask}
           />
         ) : (
           <TasksKanbanView

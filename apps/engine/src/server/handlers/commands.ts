@@ -52,6 +52,9 @@ export async function handleCommand(
       case 'task:cancel':
         return handleTaskCancel(engine, request as CommandRequest<{ taskId: string; reason?: string }>);
 
+      case 'task:delete':
+        return handleTaskDelete(engine, request as CommandRequest<{ taskId: string; reason?: string }>);
+
       case 'agent:spawn':
         return handleAgentSpawn(engine, request as CommandRequest<AgentSpawnPayload>);
 
@@ -379,6 +382,37 @@ async function handleTaskCancel(
   const { taskId, reason } = request.payload;
 
   await engine.appendEvent('TaskCanceled', { kind: 'human', id: 'user' }, {
+    taskId,
+    reason,
+  });
+
+  return {
+    type: 'command:response',
+    requestId: request.requestId,
+    success: true,
+    data: { taskId },
+  };
+}
+
+async function handleTaskDelete(
+  engine: Engine,
+  request: CommandRequest<{ taskId: string; reason?: string }>
+): Promise<CommandResponse> {
+  const { taskId, reason } = request.payload;
+
+  // Get current task from views to verify it exists
+  const views = await engine.getViews();
+  const task = views.tasks.find((t) => t.taskId === taskId);
+  if (!task) {
+    return {
+      type: 'command:response',
+      requestId: request.requestId,
+      success: false,
+      error: `Task not found: ${taskId}`,
+    };
+  }
+
+  await engine.appendEvent('TaskDeleted', { kind: 'human', id: 'user' }, {
     taskId,
     reason,
   });

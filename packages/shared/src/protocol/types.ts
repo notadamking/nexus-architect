@@ -86,6 +86,7 @@ export type CommandType =
   | 'task:assign'
   | 'task:pause'
   | 'task:cancel'
+  | 'task:delete'
   | 'agent:spawn'
   | 'agent:terminate'
   | 'checkpoint:create'

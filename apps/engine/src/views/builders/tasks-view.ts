@@ -104,6 +104,15 @@ export class TasksViewBuilder extends ViewBuilder {
         return false;
       }
 
+      case 'TaskDeleted': {
+        const { taskId } = event.data;
+        if (this.tasks.has(taskId)) {
+          this.tasks.delete(taskId);
+          return true;
+        }
+        return false;
+      }
+
       default:
         return false;
     }

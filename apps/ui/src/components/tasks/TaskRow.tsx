@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import type { TaskView, TaskStatus, TaskPriority, AgentView } from '@nexus/shared';
-import { Bot, ChevronDown, Check, UserX } from 'lucide-react';
+import { Bot, ChevronDown, Check, UserX, Trash2 } from 'lucide-react';
 import { PriorityBadge } from './PriorityBadge';
 
 interface TaskRowProps {
@@ -10,6 +10,7 @@ interface TaskRowProps {
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onPriorityChange: (taskId: string, priority: TaskPriority) => void;
   onAssigneeChange: (taskId: string, assignedTo: string | null) => void;
+  onDelete: (taskId: string) => void;
 }
 
 const statusOptions: { value: TaskStatus; label: string; color: string; dotColor: string }[] = [
@@ -96,7 +97,7 @@ function InlineDropdown<T extends string, O extends { value: T; label: string }>
   );
 }
 
-export function TaskRow({ task, agents, onClick, onStatusChange, onPriorityChange, onAssigneeChange }: TaskRowProps) {
+export function TaskRow({ task, agents, onClick, onStatusChange, onPriorityChange, onAssigneeChange, onDelete }: TaskRowProps) {
   const [localAssignee, setLocalAssignee] = useState<string>(task.assignedTo ?? '');
   const [prevAssignedTo, setPrevAssignedTo] = useState(task.assignedTo);
   const priority = task.priority ?? 'medium';
@@ -227,6 +228,22 @@ export function TaskRow({ task, agents, onClick, onStatusChange, onPriorityChang
       {/* Created */}
       <td className="px-4 py-3.5">
         <span className="text-[12px] text-text-muted">{formattedDate}</span>
+      </td>
+
+      {/* Actions */}
+      <td className="px-4 py-3.5">
+        <button
+          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-md text-text-muted hover:text-error hover:bg-error/10 transition-all"
+          onClick={(e) => {
+            e.stopPropagation();
+            if (confirm(`Delete task "${task.title}"?`)) {
+              onDelete(task.taskId);
+            }
+          }}
+          title="Delete task"
+        >
+          <Trash2 size={14} />
+        </button>
       </td>
     </tr>
   );

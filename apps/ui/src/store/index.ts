@@ -493,6 +493,14 @@ export const useStore = create<StoreState>((set, get) => ({
           };
         }
 
+        case 'TaskDeleted': {
+          const tasks = views.tasks.filter((t) => t.taskId !== event.data.taskId);
+          return {
+            views: { ...views, tasks },
+            connection: { ...s.connection, lastSeq: event.seq },
+          };
+        }
+
         case 'AgentSpawned': {
           // Deduplicate by agentId
           if (views.agents.some((a) => a.agentId === event.data.agentId)) {

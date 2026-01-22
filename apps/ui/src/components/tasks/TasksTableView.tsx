@@ -10,6 +10,7 @@ interface TasksTableViewProps {
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onPriorityChange: (taskId: string, priority: TaskPriority) => void;
   onAssigneeChange: (taskId: string, assignedTo: string | null) => void;
+  onDelete: (taskId: string) => void;
 }
 
 type SortField = TasksViewState['sortField'];
@@ -30,6 +31,7 @@ export function TasksTableView({
   onStatusChange,
   onPriorityChange,
   onAssigneeChange,
+  onDelete,
 }: TasksTableViewProps) {
   const { sortField, sortDirection } = useStore((s) => s.views.tasksViewState);
   const setTasksSort = useStore((s) => s.setTasksSort);
@@ -88,6 +90,8 @@ export function TasksTableView({
                 </div>
               </th>
             ))}
+            {/* Actions column - non-sortable */}
+            <th className="px-4 py-3 w-12" />
           </tr>
         </thead>
         <tbody>
@@ -100,6 +104,7 @@ export function TasksTableView({
               onStatusChange={onStatusChange}
               onPriorityChange={onPriorityChange}
               onAssigneeChange={onAssigneeChange}
+              onDelete={onDelete}
             />
           ))}
         </tbody>
