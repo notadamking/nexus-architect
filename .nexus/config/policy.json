@@ -1,0 +1,36 @@
+{
+  "secrets": {
+    "redactPatterns": [
+      "AWS_SECRET_ACCESS_KEY",
+      "AWS_ACCESS_KEY_ID",
+      "GITHUB_TOKEN",
+      "OPENAI_API_KEY",
+      "ANTHROPIC_API_KEY",
+      "BEGIN PRIVATE KEY",
+      "BEGIN RSA PRIVATE KEY",
+      "password\\s*[:=]\\s*[\"']?[^\"'\\s]+",
+      "secret\\s*[:=]\\s*[\"']?[^\"'\\s]+",
+      "token\\s*[:=]\\s*[\"']?[^\"'\\s]+",
+      "api[_-]?key\\s*[:=]\\s*[\"']?[^\"'\\s]+"
+    ],
+    "blockCheckpointOnSecret": true
+  },
+  "agents": {},
+  "defaultAgentPolicy": {
+    "allowPaths": [
+      "**/*"
+    ],
+    "denyPaths": [
+      ".nexus/**",
+      ".env",
+      ".env.*"
+    ],
+    "allowCommands": [
+      "*"
+    ],
+    "denyCommands": [],
+    "network": {
+      "mode": "prompt"
+    }
+  }
+}

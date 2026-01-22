@@ -1,0 +1,28 @@
+{
+  "panels": {
+    "leftCollapsed": false,
+    "rightCollapsed": true,
+    "timelineExpanded": false
+  },
+  "layout": {
+    "leftPanelWidth": 250,
+    "rightPanelWidth": 360,
+    "bottomPanelHeight": 150
+  },
+  "views": {
+    "centerView": "knowledge",
+    "leftPanelTab": "fleet"
+  },
+  "tasksView": {
+    "viewMode": "table",
+    "sortField": "createdAt",
+    "sortDirection": "desc"
+  },
+  "selections": {
+    "agentId": null,
+    "channelId": null
+  },
+  "openFilePaths": [],
+  "activeFilePath": null,
+  "atAllThreshold": 2
+}

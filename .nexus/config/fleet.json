@@ -1,0 +1,49 @@
+{
+  "agents": [
+    {
+      "id": "PlanningAgent",
+      "name": "Planning Agent",
+      "type": "planner",
+      "command": "claude",
+      "args": [],
+      "capabilities": [
+        "planning",
+        "task-creation",
+        "coordination"
+      ],
+      "description": "Produces and updates the Plan DAG, assigns tasks"
+    },
+    {
+      "id": "CodeWorker",
+      "name": "Code Worker",
+      "type": "worker",
+      "command": "claude",
+      "args": [],
+      "capabilities": [
+        "coding",
+        "debugging",
+        "testing"
+      ],
+      "description": "Implements tasks in isolated worktrees"
+    },
+    {
+      "id": "Verifier",
+      "name": "Verifier Agent",
+      "type": "verifier",
+      "command": "pnpm",
+      "args": [
+        "test"
+      ],
+      "capabilities": [
+        "testing",
+        "linting",
+        "verification"
+      ],
+      "description": "Runs tests and verifies code quality"
+    }
+  ],
+  "defaults": {
+    "workerCommand": "claude",
+    "verifierCommand": "pnpm test"
+  }
+}

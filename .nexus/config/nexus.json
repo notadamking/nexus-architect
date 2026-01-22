@@ -1,0 +1,25 @@
+{
+  "version": "1.0.0",
+  "run": {
+    "autoResume": true,
+    "checkpointOnTaskComplete": true,
+    "timeBasedCheckpoint": false,
+    "timeBasedCheckpointIntervalMinutes": 15
+  },
+  "branches": {
+    "integration": "nexus/integration",
+    "agentPrefix": "nexus/agent"
+  },
+  "engine": {
+    "port": 47800,
+    "host": "127.0.0.1"
+  },
+  "wipLimits": {
+    "enabled": true,
+    "byPhase": {
+      "in_progress": 3
+    },
+    "byStatus": {}
+  },
+  "gitMode": "native"
+}
