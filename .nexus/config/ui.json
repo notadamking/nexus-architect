@@ -1,7 +1,7 @@
 {
   "panels": {
     "leftCollapsed": false,
-    "rightCollapsed": true,
+    "rightCollapsed": false,
     "timelineExpanded": false
   },
   "layout": {
@@ -10,7 +10,7 @@
     "bottomPanelHeight": 150
   },
   "views": {
-    "centerView": "knowledge",
+    "centerView": "workspace",
     "leftPanelTab": "fleet"
   },
   "tasksView": {
