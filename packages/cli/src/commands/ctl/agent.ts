@@ -26,6 +26,9 @@ agentCommand
     console.log(chalk.green('Agent spawned successfully'));
     console.log(chalk.gray('Agent ID:'), result.data?.agentId);
     console.log(chalk.gray('Type:'), result.data?.agentType);
+    if (options.task) {
+      console.log(chalk.gray('Task:'), options.task, chalk.green('(assigned)'));
+    }
   });
 
 agentCommand

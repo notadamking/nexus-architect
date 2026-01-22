@@ -239,11 +239,15 @@ export class ApiClient {
   // Message endpoints
   // ============================================================
 
-  async sendMessage(content: string, target?: { kind: 'agent' | 'all' | 'human' | 'channel'; ids?: string[]; channel?: string }) {
+  async sendMessage(
+    content: string,
+    target?: { kind: 'agent' | 'all' | 'human' | 'channel'; ids?: string[]; channel?: string },
+    from?: { kind: 'human' | 'agent' | 'system'; id: string }
+  ) {
     return this.request<{ success: boolean; messageId: string }>(
       'POST',
       '/api/messages',
-      { content, target }
+      { content, target, from }
     );
   }
 

@@ -10,6 +10,7 @@ messageCommand
   .description('Send a message')
   .requiredOption('-c, --content <content>', 'Message content')
   .option('--to <target>', 'Target (agent:<id>, all, or human)', 'all')
+  .option('--from <agentId>', 'Sender agent ID (marks message as coming from this agent)')
   .option('--host <host>', 'Engine host')
   .option('--port <port>', 'Engine port')
   .action(async (options) => {
@@ -39,7 +40,13 @@ messageCommand
       }
     }
 
-    const result = await client.sendMessage(options.content, target);
+    // Parse sender (from)
+    let from: { kind: 'human' | 'agent' | 'system'; id: string } | undefined;
+    if (options.from) {
+      from = { kind: 'agent', id: options.from };
+    }
+
+    const result = await client.sendMessage(options.content, target, from);
 
     if (!result.success) {
       console.error(chalk.red('Error:'), result.error);
