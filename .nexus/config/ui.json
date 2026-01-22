@@ -10,7 +10,7 @@
     "bottomPanelHeight": 150
   },
   "views": {
-    "centerView": "workspace",
+    "centerView": "knowledge",
     "leftPanelTab": "fleet"
   },
   "tasksView": {

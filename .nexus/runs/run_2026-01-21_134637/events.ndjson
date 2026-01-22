@@ -162,3 +162,5 @@
 {"seq":162,"ts":"2026-01-22T05:55:45.730Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
 {"seq":163,"ts":"2026-01-22T05:55:48.360Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
 {"seq":164,"ts":"2026-01-22T05:55:48.360Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
+{"seq":165,"ts":"2026-01-22T20:21:14.061Z","type":"AgentSpawned","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"agentId":"A_40de4c0b436b163d","agentType":"claude-code","pid":86758}}
+{"seq":166,"ts":"2026-01-22T20:21:21.962Z","type":"AgentTerminated","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"agentId":"A_40de4c0b436b163d","reason":"manual"}}
