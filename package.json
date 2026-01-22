@@ -6,6 +6,12 @@
   "description": "Local-first War Room for orchestrating AI coding agents",
   "scripts": {
     "dev": "pnpm --filter @nexus/cli nexus dev",
+    "dev:frontend": "pnpm --filter @nexus/ui dev",
+    "dev:backend": "NEXUS_CWD=$INIT_CWD pnpm --filter @nexus/engine dev",
+    "start:frontend": "pnpm --filter @nexus/ui preview",
+    "start:frontend:build": "pnpm --filter @nexus/ui build && pnpm --filter @nexus/ui preview",
+    "start:backend": "NEXUS_CWD=$INIT_CWD pnpm --filter @nexus/engine start",
+    "start:backend:build": "pnpm --filter @nexus/engine build && NEXUS_CWD=$INIT_CWD pnpm --filter @nexus/engine start",
     "build": "pnpm --filter './packages/*' --filter './apps/*' build",
     "test": "pnpm -r test",
     "test:e2e": "pnpm --filter @nexus/engine test:e2e",
