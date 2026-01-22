@@ -125,7 +125,7 @@ export function TaskEditModal({
 
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           {/* Form Body */}
-          <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+          <div className="flex-1 overflow-y-auto px-6 py-8 space-y-8">
             {/* Status (only in edit mode) */}
             {isEditing && task && (
               <div className="flex items-center gap-3">
@@ -264,7 +264,7 @@ export function TaskEditModal({
             <div>
               <label
                 htmlFor="title"
-                className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-2"
+                className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-3"
               >
                 Title <span className="text-error">*</span>
               </label>
@@ -275,7 +275,7 @@ export function TaskEditModal({
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Brief task title"
                 autoFocus
-                className="w-full bg-bg-tertiary border border-border-subtle rounded-lg text-[14px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all px-4 py-2.5"
+                className="w-full bg-bg-tertiary border border-border-subtle rounded-lg text-[14px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all px-4 py-3"
               />
             </div>
 
@@ -283,7 +283,7 @@ export function TaskEditModal({
             <div>
               <label
                 htmlFor="description"
-                className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-2"
+                className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-3"
               >
                 Description
               </label>
@@ -293,13 +293,13 @@ export function TaskEditModal({
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Detailed description of what needs to be done"
                 rows={3}
-                className="w-full bg-bg-tertiary border border-border-subtle rounded-lg text-[14px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all resize-none leading-relaxed px-4 py-2.5"
+                className="w-full bg-bg-tertiary border border-border-subtle rounded-lg text-[14px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all resize-none leading-relaxed px-4 py-3"
               />
             </div>
 
             {/* Acceptance Criteria Field */}
             <div>
-              <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-2">
+              <label className="block text-[11px] font-semibold text-text-secondary uppercase tracking-wider mb-3">
                 Acceptance Criteria
               </label>
               <div className="flex gap-2">
@@ -309,13 +309,13 @@ export function TaskEditModal({
                   onChange={(e) => setCriteriaInput(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Add a criterion and press Enter..."
-                  className="flex-1 bg-bg-tertiary border border-border-subtle rounded-lg text-[14px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all px-4 py-2.5"
+                  className="flex-1 bg-bg-tertiary border border-border-subtle rounded-lg text-[14px] text-text-primary placeholder:text-text-muted focus:border-accent focus:bg-bg-elevated focus:ring-2 focus:ring-accent/20 outline-none transition-all px-4 py-3"
                 />
                 <button
                   type="button"
                   onClick={handleAddCriteria}
                   disabled={!criteriaInput.trim()}
-                  className="bg-bg-tertiary border border-border-subtle rounded-lg text-text-secondary hover:bg-bg-hover hover:text-text-primary hover:border-border transition-all disabled:opacity-30 disabled:cursor-not-allowed px-3 py-2.5"
+                  className="bg-bg-tertiary border border-border-subtle rounded-lg text-text-secondary hover:bg-bg-hover hover:text-text-primary hover:border-border transition-all disabled:opacity-30 disabled:cursor-not-allowed px-3 py-3"
                 >
                   <Plus size={18} />
                 </button>
@@ -323,11 +323,11 @@ export function TaskEditModal({
 
               {/* Criteria List */}
               {criteria.length > 0 && (
-                <ul className="mt-3 space-y-2">
+                <ul className="mt-4 space-y-2">
                   {criteria.map((criterion, index) => (
                     <li
                       key={index}
-                      className="flex items-center gap-3 bg-emerald/5 border border-emerald/15 rounded-lg text-[13px] text-text-primary animate-fade-in-up px-3 py-2.5"
+                      className="flex items-center gap-3 bg-emerald/5 border border-emerald/15 rounded-lg text-[13px] text-text-primary animate-fade-in-up px-4 py-3"
                     >
                       <CheckCircle2 size={14} className="text-emerald shrink-0" />
                       <span className="flex-1 leading-snug">{criterion}</span>
@@ -356,7 +356,7 @@ export function TaskEditModal({
           </div>
 
           {/* Footer Actions */}
-          <div className="flex justify-end gap-3 border-t border-border-subtle bg-bg-primary/40 shrink-0 px-6 py-4">
+          <div className="flex justify-end gap-3 border-t border-border-subtle bg-bg-primary/40 shrink-0 px-6 py-5">
             <button
               type="button"
               className="text-[13px] font-medium bg-bg-tertiary border border-border-subtle text-text-secondary rounded-lg hover:bg-bg-hover hover:text-text-primary hover:border-border transition-all px-4 py-2"
