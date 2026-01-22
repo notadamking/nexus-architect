@@ -8,6 +8,7 @@ import { AgentsViewBuilder } from './builders/agents-view.js';
 import { LocksViewBuilder } from './builders/locks-view.js';
 import { PlanViewBuilder } from './builders/plan-view.js';
 import { KnowledgeViewBuilder } from './builders/knowledge-view.js';
+import { CheckpointsViewBuilder } from './builders/checkpoints-view.js';
 import type { ViewBuilder } from './view-builder.js';
 
 export class ViewManager {
@@ -28,6 +29,7 @@ export class ViewManager {
       new LocksViewBuilder(viewsDir),
       new PlanViewBuilder(viewsDir),
       new KnowledgeViewBuilder(viewsDir),
+      new CheckpointsViewBuilder(viewsDir),
     ];
   }
 
@@ -119,6 +121,9 @@ export class ViewManager {
     const knowledgeBuilder = this.builders.find(
       (b) => b instanceof KnowledgeViewBuilder
     ) as KnowledgeViewBuilder;
+    const checkpointsBuilder = this.builders.find(
+      (b) => b instanceof CheckpointsViewBuilder
+    ) as CheckpointsViewBuilder;
 
     return {
       tasks: tasksBuilder?.getTasks() ?? [],
@@ -128,6 +133,7 @@ export class ViewManager {
       locks: locksBuilder?.getLeases() ?? [],
       knowledge: knowledgeBuilder?.getEntries() ?? [],
       planner: null, // Planner is runtime state, populated by Engine.getViews()
+      checkpoints: checkpointsBuilder?.getCheckpoints() ?? [],
     };
   }
 

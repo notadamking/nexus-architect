@@ -1,4 +1,4 @@
-import type { AnyNexusEvent, ViewsSnapshot, TaskView, AgentView, ChatMessage, LeaseView, KnowledgeEntry } from '@nexus/shared';
+import type { AnyNexusEvent, ViewsSnapshot, TaskView, AgentView, ChatMessage, LeaseView, KnowledgeEntry, CheckpointView } from '@nexus/shared';
 import type { SnapshotManager, SnapshotEntry } from '../snapshots/snapshot-manager.js';
 import type { EventIndexer } from '../snapshots/event-indexer.js';
 import type { EventLog } from '../ledger/event-log.js';
@@ -212,6 +212,7 @@ export class SeekManager {
       locks: [],
       knowledge: [],
       planner: null,
+      checkpoints: [],
     };
   }
 
@@ -390,13 +391,28 @@ export class SeekManager {
         break;
       }
 
+      case 'CheckpointCreated': {
+        // Deduplicate by checkpointId
+        if (views.checkpoints.some(c => c.checkpointId === event.data.checkpointId)) {
+          return;
+        }
+        const checkpoint: CheckpointView = {
+          checkpointId: event.data.checkpointId,
+          commitHash: event.data.commitHash,
+          timestamp: event.ts,
+          reason: event.data.reason,
+          description: event.data.description,
+        };
+        views.checkpoints.push(checkpoint);
+        break;
+      }
+
       // Ignore events that don't affect views
       case 'RunStarted':
       case 'RunStopped':
       case 'TaskPaused':
       case 'TaskCanceled':
       case 'AgentHeartbeat':
-      case 'CheckpointCreated':
       case 'VerificationStarted':
       case 'VerificationFinished':
       case 'PolicyDenied':

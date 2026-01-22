@@ -54,6 +54,7 @@ export interface ViewsSnapshot {
   locks: LeaseView[];
   knowledge: KnowledgeEntry[];
   planner: PlannerView | null;
+  checkpoints: CheckpointView[];
 }
 
 export interface SchemaVersionStatus {
@@ -378,6 +379,15 @@ export interface PlannerView {
   plannerType: PlannerType | null;
   startedAt: string | null;
   pid: number | null;
+}
+
+export interface CheckpointView {
+  checkpointId: string;
+  commitHash: string;
+  timestamp: string;
+  reason: 'manual' | 'task_complete' | 'green' | 'time_based';
+  description?: string;
+  taskId?: string;
 }
 
 // Command payloads
