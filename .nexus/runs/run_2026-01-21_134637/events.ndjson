@@ -151,3 +151,14 @@
 {"seq":151,"ts":"2026-01-22T05:20:06.615Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
 {"seq":152,"ts":"2026-01-22T05:20:06.616Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
 {"seq":153,"ts":"2026-01-22T05:20:11.010Z","type":"PlannerSpawned","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"plannerId":"planner_1769059211005","plannerType":"claude-code","workspacePath":"/Users/home/code/toolco/command-control","pid":64342}}
+{"seq":154,"ts":"2026-01-22T05:25:15.814Z","type":"TaskStatusChanged","runId":"run_2026-01-21_134637","actor":{"kind":"human","id":"user"},"data":{"taskId":"T_3a8991222b8504a5","previousStatus":"proposed","newStatus":"ready"}}
+{"seq":155,"ts":"2026-01-22T05:25:16.772Z","type":"TaskStatusChanged","runId":"run_2026-01-21_134637","actor":{"kind":"human","id":"user"},"data":{"taskId":"T_3a8991222b8504a5","previousStatus":"ready","newStatus":"proposed"}}
+{"seq":156,"ts":"2026-01-22T05:37:33.858Z","type":"KnowledgeUpdated","runId":"run_2026-01-21_134637","actor":{"kind":"human","id":"user"},"data":{"entryId":"K_07153d7c21154cab","title":"test","content":"test\n\n# test\n\n[test](https://google.com)"}}
+{"seq":157,"ts":"2026-01-22T05:38:14.199Z","type":"KnowledgeUpdated","runId":"run_2026-01-21_134637","actor":{"kind":"human","id":"user"},"data":{"entryId":"K_07153d7c21154cab","title":"test","content":"test\n\n## Test"}}
+{"seq":158,"ts":"2026-01-22T05:38:46.380Z","type":"KnowledgeUpdated","runId":"run_2026-01-21_134637","actor":{"kind":"human","id":"user"},"data":{"entryId":"K_07153d7c21154cab","title":"test","content":"test\n\n## Test\n\n[test](https://test.com)"}}
+{"seq":159,"ts":"2026-01-22T05:47:54.674Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
+{"seq":160,"ts":"2026-01-22T05:47:54.674Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
+{"seq":161,"ts":"2026-01-22T05:55:45.730Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
+{"seq":162,"ts":"2026-01-22T05:55:45.730Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
+{"seq":163,"ts":"2026-01-22T05:55:48.360Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}
+{"seq":164,"ts":"2026-01-22T05:55:48.360Z","type":"RunStopped","runId":"run_2026-01-21_134637","actor":{"kind":"system","id":"engine"},"data":{"reason":"manual"}}

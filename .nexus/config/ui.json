@@ -1,7 +1,7 @@
 {
   "panels": {
     "leftCollapsed": false,
-    "rightCollapsed": false,
+    "rightCollapsed": true,
     "timelineExpanded": false
   },
   "layout": {
@@ -15,12 +15,13 @@
   },
   "tasksView": {
     "viewMode": "table",
-    "sortField": "createdAt",
+    "sortField": "title",
     "sortDirection": "desc"
   },
   "selections": {
     "agentId": null,
-    "channelId": null
+    "channelId": null,
+    "knowledgeEntryId": "K_07153d7c21154cab"
   },
   "openFilePaths": [],
   "activeFilePath": null,
