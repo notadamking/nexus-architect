@@ -321,11 +321,20 @@ export const useStore = create<StoreState>((set, get) => ({
       const uiConfig = s.config?.ui;
       const applyConfig = !s.views.isHydrated && uiConfig;
 
+      // Map hydrated checkpoints to UI format
+      const hydratedCheckpoints = (views.checkpoints || []).map((cp) => ({
+        checkpointId: cp.checkpointId,
+        commitHash: cp.commitHash,
+        timestamp: cp.timestamp,
+        reason: cp.reason,
+        description: cp.description,
+      }));
+
       return {
         views: {
           ...views,
           agents: agentsWithNames,
-          checkpoints: s.views.checkpoints,
+          checkpoints: hydratedCheckpoints,
           escalations: s.views.escalations,
           planner: views.planner ?? s.views.planner,
           toasts: s.views.toasts,
@@ -624,6 +633,25 @@ export const useStore = create<StoreState>((set, get) => ({
           );
           return {
             views: { ...views, knowledge },
+            connection: { ...s.connection, lastSeq: event.seq },
+          };
+        }
+
+        case 'CheckpointCreated': {
+          // Deduplicate by checkpointId
+          if (views.checkpoints.some((c) => c.checkpointId === event.data.checkpointId)) {
+            return { connection: { ...s.connection, lastSeq: event.seq } };
+          }
+          const newCheckpoint = {
+            checkpointId: event.data.checkpointId,
+            commitHash: event.data.commitHash,
+            timestamp: event.ts,
+            reason: event.data.reason,
+            description: event.data.description,
+          };
+          // Add to beginning of array (newest first)
+          return {
+            views: { ...views, checkpoints: [newCheckpoint, ...views.checkpoints] },
             connection: { ...s.connection, lastSeq: event.seq },
           };
         }

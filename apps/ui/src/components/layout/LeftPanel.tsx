@@ -17,8 +17,14 @@ import {
   Loader2 as LoaderIcon,
   AlertCircle,
   ServerOff,
+  GitCommit,
+  Hand,
+  CheckCircle,
+  Circle,
+  Clock,
+  History,
 } from "lucide-react";
-import { useStore, LeftPanelTab } from "../../store";
+import { useStore, LeftPanelTab, type CheckpointViewEntry } from "../../store";
 import { ConfirmDialog } from "../common/ConfirmDialog";
 import { FileTree } from "../filetree/index.js";
 import { Tooltip } from "../common/Tooltip";
@@ -730,26 +736,192 @@ function HealthPanel() {
 }
 
 function VCSPanel() {
+  const checkpoints = useStore((s) => s.views.checkpoints);
+  const sendCommand = useStore((s) => s.sendCommand);
+  const connectionState = useStore((s) => s.connection.state);
+  const isHistoricalView = useStore((s) => s.views.isHistoricalView);
+  const enterHistoricalView = useStore((s) => s.enterHistoricalView);
+  const [isCreating, setIsCreating] = useState(false);
+  const [selectedCheckpoint, setSelectedCheckpoint] =
+    useState<CheckpointViewEntry | null>(null);
+
+  const isConnected = connectionState === "connected";
+
+  const handleCreateCheckpoint = useCallback(async () => {
+    if (isCreating || !isConnected) return;
+    setIsCreating(true);
+    try {
+      await sendCommand({
+        type: "checkpoint:create",
+        reason: "manual",
+      });
+    } catch (error) {
+      console.error("Failed to create checkpoint:", error);
+    } finally {
+      setIsCreating(false);
+    }
+  }, [isCreating, isConnected, sendCommand]);
+
+  const handleTimeTravel = useCallback(
+    (checkpoint: CheckpointViewEntry) => {
+      enterHistoricalView(checkpoint.checkpointId);
+    },
+    [enterHistoricalView]
+  );
+
+  const getReasonIcon = (reason: string) => {
+    switch (reason) {
+      case "manual":
+        return <Hand size={14} />;
+      case "task_complete":
+        return <CheckCircle size={14} />;
+      case "green":
+        return (
+          <Circle size={14} fill="currentColor" className="text-emerald" />
+        );
+      case "time_based":
+        return <Clock size={14} />;
+      default:
+        return <GitCommit size={14} />;
+    }
+  };
+
+  const getReasonLabel = (reason: string) => {
+    switch (reason) {
+      case "manual":
+        return "Manual";
+      case "task_complete":
+        return "Task Complete";
+      case "green":
+        return "Green Build";
+      case "time_based":
+        return "Auto";
+      default:
+        return reason;
+    }
+  };
+
+  const formatTime = (timestamp: string) => {
+    const date = new Date(timestamp);
+    return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  };
+
+  const formatDate = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+
+    if (date.toDateString() === today.toDateString()) {
+      return "Today";
+    } else if (date.toDateString() === yesterday.toDateString()) {
+      return "Yesterday";
+    }
+    return date.toLocaleDateString([], { month: "short", day: "numeric" });
+  };
+
   return (
     <div className="flex flex-col h-full">
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-border-subtle bg-bg-primary/30">
-        <div className="w-2 h-2 rounded-full bg-violet shadow-sm shadow-violet/50" />
-        <h3 className="text-[14px] font-semibold text-text-primary tracking-tight">
-          Version Control
-        </h3>
-      </div>
-      <div className="flex-1 p-5">
-        <div className="flex flex-col items-center justify-center h-full text-center">
-          <div className="w-12 h-12 rounded-xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-4">
-            <GitBranch size={24} className="text-text-muted" />
-          </div>
-          <p className="text-[14px] font-medium text-text-secondary mb-1">
-            No Checkpoints
-          </p>
-          <p className="text-[12px] text-text-muted max-w-[200px]">
-            Checkpoints and commits will be tracked here
-          </p>
+      {/* ═══ Header ═══ */}
+      <div className="flex items-center justify-between px-6 py-5 border-b border-border-subtle bg-bg-primary/30">
+        <div className="flex items-center gap-3">
+          <div className="w-2.5 h-2.5 rounded-full bg-violet shadow-sm shadow-violet/50" />
+          <h3 className="text-[15px] font-semibold text-text-primary tracking-tight">
+            Version Control
+          </h3>
         </div>
+        <button
+          className="flex items-center gap-1.5 py-1.5 px-3 rounded-lg bg-violet/15 text-violet hover:bg-violet/25 border border-violet/20 transition-colors disabled:opacity-50 text-[11px] font-semibold"
+          onClick={handleCreateCheckpoint}
+          disabled={isCreating || !isConnected}
+          title="Create checkpoint"
+        >
+          <Plus size={14} />
+          Checkpoint
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-auto">
+        {checkpoints.length === 0 ? (
+          /* ═══ Empty State ═══ */
+          <div className="flex flex-col items-center justify-center h-full text-center px-6">
+            <div className="w-16 h-16 rounded-xl bg-bg-tertiary border border-border-subtle flex items-center justify-center mb-5">
+              <GitCommit size={28} className="text-text-muted" />
+            </div>
+            <p className="text-[15px] font-medium text-text-secondary mb-2">
+              No Checkpoints
+            </p>
+            <p className="text-[13px] text-text-muted/70 max-w-[220px]">
+              Create a checkpoint to save your current progress
+            </p>
+          </div>
+        ) : (
+          /* ═══ Checkpoints List ═══ */
+          <div className="p-4 space-y-3">
+            {checkpoints.map((checkpoint) => (
+              <div
+                key={checkpoint.checkpointId}
+                className={`p-4 rounded-xl bg-bg-tertiary/50 border cursor-pointer transition-all ${
+                  selectedCheckpoint?.checkpointId === checkpoint.checkpointId
+                    ? "border-violet bg-violet/5"
+                    : "border-border-subtle hover:bg-bg-tertiary hover:border-border"
+                }`}
+                onClick={() => setSelectedCheckpoint(checkpoint)}
+              >
+                {/* Reason and Time */}
+                <div className="flex items-center gap-2 text-[12px] text-text-muted mb-2">
+                  <span className="text-text-secondary">
+                    {getReasonIcon(checkpoint.reason)}
+                  </span>
+                  <span className="font-medium">
+                    {getReasonLabel(checkpoint.reason)}
+                  </span>
+                  <span className="ml-auto text-[11px]">
+                    {formatDate(checkpoint.timestamp)}{" "}
+                    {formatTime(checkpoint.timestamp)}
+                  </span>
+                </div>
+
+                {/* Commit Hash */}
+                <div className="flex items-center gap-2 mb-2">
+                  <span
+                    className="text-[11px] font-mono text-violet px-2 py-0.5 bg-violet/10 rounded"
+                    title={checkpoint.commitHash}
+                  >
+                    {checkpoint.commitHash.slice(0, 8)}
+                  </span>
+                </div>
+
+                {/* Description */}
+                {checkpoint.description && (
+                  <p className="text-[13px] text-text-secondary mb-3 line-clamp-2">
+                    {checkpoint.description}
+                  </p>
+                )}
+
+                {/* Actions */}
+                <div className="flex gap-2">
+                  <button
+                    className="flex items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium bg-violet/10 text-violet hover:bg-violet/20 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleTimeTravel(checkpoint);
+                    }}
+                    disabled={isHistoricalView}
+                    title={
+                      isHistoricalView
+                        ? "Already in historical view"
+                        : "View this checkpoint (read-only)"
+                    }
+                  >
+                    <History size={12} />
+                    Time Travel
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
