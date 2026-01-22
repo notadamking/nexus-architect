@@ -157,7 +157,8 @@ export function TasksToolbar({ onCreateTask, taskCount }: TasksToolbarProps) {
             {statusOptions.map((option) => (
               <button
                 key={option.value}
-                className="w-full flex items-center justify-start gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                style={{ justifyContent: 'flex-start' }}
                 onClick={() => toggleStatusFilter(option.value)}
               >
                 <div className={`w-4 h-4 rounded border transition-all shrink-0 flex items-center justify-center ${
@@ -202,7 +203,8 @@ export function TasksToolbar({ onCreateTask, taskCount }: TasksToolbarProps) {
             {priorityOptions.map((option) => (
               <button
                 key={option.value}
-                className="w-full flex items-center justify-start gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                style={{ justifyContent: 'flex-start' }}
                 onClick={() => togglePriorityFilter(option.value)}
               >
                 <div className={`w-4 h-4 rounded border transition-all shrink-0 flex items-center justify-center ${
