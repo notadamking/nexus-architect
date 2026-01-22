@@ -184,7 +184,7 @@ export function KnowledgeTreeItem({
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
         className={`
-          group flex items-center gap-1.5 py-1.5 px-2 rounded-lg cursor-pointer
+          group flex items-center gap-1.5 py-2 px-2 my-0.5 rounded-lg cursor-pointer
           transition-all duration-150
           ${isDragging ? 'opacity-50' : ''}
           ${dropPosition === 'inside' ? 'bg-accent/20 ring-2 ring-accent/50' : ''}

@@ -39,6 +39,17 @@ export function KnowledgeSidebar({
       )
     : rootEntries;
 
+  // Build full path for an entry (e.g., "Section / Page")
+  const getEntryPath = (entry: KnowledgeEntry): string => {
+    const pathParts: string[] = [];
+    let current: KnowledgeEntry | undefined = entry;
+    while (current) {
+      pathParts.unshift(current.title);
+      current = current.parentId ? entries.find((e) => e.entryId === current!.parentId) : undefined;
+    }
+    return pathParts.join(' / ');
+  };
+
   return (
     <div className="flex flex-col h-full w-64 border-r border-border-subtle bg-bg-secondary">
       {/* Header */}
@@ -74,7 +85,8 @@ export function KnowledgeSidebar({
             placeholder="Search..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 bg-bg-tertiary border border-border-subtle rounded-lg text-[12px] text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent/20 outline-none transition-all"
+            className="w-full pr-3 py-2 bg-bg-tertiary border border-border-subtle rounded-lg text-[12px] text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-1 focus:ring-accent/20 outline-none transition-all"
+            style={{ paddingLeft: '32px' }}
           />
         </div>
       </div>
@@ -118,7 +130,7 @@ export function KnowledgeSidebar({
               <div
                 key={entry.entryId}
                 className={`
-                  flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer
+                  flex flex-col gap-0.5 px-3 py-2 my-0.5 rounded-lg cursor-pointer
                   transition-all duration-150
                   ${selectedId === entry.entryId
                     ? 'bg-accent/15 text-accent'
@@ -127,8 +139,13 @@ export function KnowledgeSidebar({
                 `}
                 onClick={() => onSelect(entry.entryId)}
               >
-                {entry.icon && <span>{entry.icon}</span>}
-                <span className="text-[13px] font-medium truncate">{entry.title}</span>
+                <div className="flex items-center gap-2">
+                  {entry.icon && <span>{entry.icon}</span>}
+                  <span className="text-[13px] font-medium truncate">{entry.title}</span>
+                </div>
+                {entry.parentId && (
+                  <span className="text-[11px] text-text-muted truncate">{getEntryPath(entry)}</span>
+                )}
               </div>
             ))
           ) : (

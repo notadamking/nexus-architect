@@ -191,23 +191,40 @@ export function KnowledgeEditor({ entry, allEntries, onSave, onNavigate: _onNavi
         {isPreviewMode ? (
           /* Markdown Preview */
           <div className="w-full h-full px-6 py-4 overflow-y-auto">
-            <div className="prose prose-invert prose-sm max-w-none
-              prose-headings:text-text-primary prose-headings:font-semibold
-              prose-h1:text-[24px] prose-h1:mt-6 prose-h1:mb-4
-              prose-h2:text-[20px] prose-h2:mt-5 prose-h2:mb-3
-              prose-h3:text-[16px] prose-h3:mt-4 prose-h3:mb-2
-              prose-p:text-text-primary prose-p:text-[14px] prose-p:leading-relaxed prose-p:my-3
-              prose-a:text-accent prose-a:no-underline hover:prose-a:underline
-              prose-strong:text-text-primary prose-strong:font-semibold
-              prose-em:text-text-secondary
-              prose-code:text-accent prose-code:bg-bg-tertiary prose-code:px-1.5 prose-code:py-0.5 prose-code:rounded prose-code:text-[13px] prose-code:font-normal prose-code:before:content-none prose-code:after:content-none
-              prose-pre:bg-bg-tertiary prose-pre:border prose-pre:border-border-subtle prose-pre:rounded-xl
-              prose-blockquote:border-l-accent prose-blockquote:border-l-2 prose-blockquote:pl-4 prose-blockquote:italic prose-blockquote:text-text-secondary
-              prose-ul:my-3 prose-ol:my-3 prose-li:text-text-primary prose-li:text-[14px] prose-li:my-1
-              prose-hr:border-border-subtle prose-hr:my-6
-            ">
+            <div className="max-w-none whitespace-pre-line text-[14px] text-text-primary leading-relaxed">
               {content ? (
-                <ReactMarkdown remarkPlugins={[remarkBreaks, remarkGfm]}>{content}</ReactMarkdown>
+                <ReactMarkdown
+                  remarkPlugins={[remarkBreaks, remarkGfm]}
+                  components={{
+                    h1: ({ children }) => <h1 className="text-[24px] font-semibold text-text-primary mt-6 mb-4">{children}</h1>,
+                    h2: ({ children }) => <h2 className="text-[20px] font-semibold text-text-primary mt-5 mb-3">{children}</h2>,
+                    h3: ({ children }) => <h3 className="text-[16px] font-semibold text-text-primary mt-4 mb-2">{children}</h3>,
+                    h4: ({ children }) => <h4 className="text-[14px] font-semibold text-text-primary mt-3 mb-2">{children}</h4>,
+                    p: ({ children }) => <p className="my-3">{children}</p>,
+                    a: ({ href, children }) => <a href={href} className="text-accent hover:underline">{children}</a>,
+                    strong: ({ children }) => <strong className="font-semibold text-text-primary">{children}</strong>,
+                    em: ({ children }) => <em className="text-text-secondary">{children}</em>,
+                    code: ({ children, className }) => {
+                      const isBlock = className?.includes('language-');
+                      return isBlock ? (
+                        <code className={className}>{children}</code>
+                      ) : (
+                        <code className="text-accent bg-bg-tertiary px-1.5 py-0.5 rounded text-[13px]">{children}</code>
+                      );
+                    },
+                    pre: ({ children }) => <pre className="bg-bg-tertiary border border-border-subtle rounded-xl p-4 overflow-x-auto my-4">{children}</pre>,
+                    blockquote: ({ children }) => <blockquote className="border-l-2 border-l-accent pl-4 italic text-text-secondary my-4">{children}</blockquote>,
+                    ul: ({ children }) => <ul className="list-disc list-inside my-3 space-y-1">{children}</ul>,
+                    ol: ({ children }) => <ol className="list-decimal list-inside my-3 space-y-1">{children}</ol>,
+                    li: ({ children }) => <li className="text-text-primary">{children}</li>,
+                    hr: () => <hr className="border-border-subtle my-6" />,
+                    table: ({ children }) => <table className="border-collapse border border-border-subtle my-4 w-full">{children}</table>,
+                    th: ({ children }) => <th className="border border-border-subtle bg-bg-tertiary px-3 py-2 text-left font-semibold">{children}</th>,
+                    td: ({ children }) => <td className="border border-border-subtle px-3 py-2">{children}</td>,
+                  }}
+                >
+                  {content}
+                </ReactMarkdown>
               ) : (
                 <p className="text-text-muted italic">No content yet. Switch to edit mode to add content.</p>
               )}
