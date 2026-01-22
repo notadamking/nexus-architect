@@ -96,11 +96,12 @@ export class PlannerManager extends EventEmitter {
     const plannerId = `planner_${Date.now()}`;
     const cwd = this.engine.cwd;
 
-    // Spawn PTY using factory
+    // Spawn PTY using factory with isPlanner flag
     const ptyProcess = this.ptyFactory.spawn({
       id: plannerId,
       type: validPlannerType,
       cwd,
+      isPlanner: true,
       env: {
         NEXUS_PLANNER_ID: plannerId,
         NEXUS_PLANNER_TYPE: validPlannerType,

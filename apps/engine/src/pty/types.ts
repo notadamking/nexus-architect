@@ -18,6 +18,8 @@ export interface PtySpawnConfig {
   rows?: number;
   /** Maximum output buffer size in lines (default: 10000) */
   maxBufferSize?: number;
+  /** Whether this is a planner agent (uses different command) */
+  isPlanner?: boolean;
 }
 
 /**
@@ -32,6 +34,7 @@ export interface ManagedPty {
   outputBuffer: string[];
   maxBufferSize: number;
   lastActivity: Date;
+  isPlanner: boolean;
 }
 
 /**

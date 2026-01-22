@@ -1,36 +1,54 @@
-import * as pty from 'node-pty';
-import { EventEmitter } from 'events';
-import { createRedactor } from '@nexus/shared';
-import type { ManagedPty, PtySpawnConfig, PtyOutputCallback, PtyExitCallback } from './types.js';
+import * as pty from "node-pty";
+import { EventEmitter } from "events";
+import { createRedactor } from "@nexus/shared";
+import type {
+  ManagedPty,
+  PtySpawnConfig,
+  PtyOutputCallback,
+  PtyExitCallback,
+} from "./types.js";
 
 /**
- * Agent type to command mapping
+ * Worker agent type to command mapping
  */
-const AGENT_COMMANDS: Record<string, string> = {
-  'claude-code': 'claude .',
-  codex: 'codex .',
-  opencode: 'opencode .',
+const WORKER_COMMANDS: Record<string, string> = {
+  "claude-code": "claude --append-system-prompt-file prompts/WORKER.md",
+  codex: "codex .",
+  opencode: "opencode .",
+};
+
+/**
+ * Planner agent type to command mapping
+ */
+const PLANNER_COMMANDS: Record<string, string> = {
+  "claude-code": "claude --append-system-prompt-file prompts/PLANNER.md",
+  codex: "codex .",
+  opencode: "opencode .",
 };
 
 /**
  * Get the platform-appropriate shell
  */
 export function getShell(): string {
-  if (process.platform === 'win32') {
-    return 'powershell.exe';
+  if (process.platform === "win32") {
+    return "powershell.exe";
   }
   const envShell = process.env.SHELL;
-  if (envShell && envShell.startsWith('/')) {
+  if (envShell && envShell.startsWith("/")) {
     return envShell;
   }
-  return '/bin/bash';
+  return "/bin/bash";
 }
 
 /**
  * Get the command for an agent type
  */
-export function getAgentCommand(type: string): string | undefined {
-  return AGENT_COMMANDS[type];
+export function getAgentCommand(
+  type: string,
+  isPlanner: boolean = false
+): string | undefined {
+  const commands = isPlanner ? PLANNER_COMMANDS : WORKER_COMMANDS;
+  return commands[type];
 }
 
 /**
@@ -67,20 +85,22 @@ export class PtyFactory extends EventEmitter {
     const rows = config.rows ?? 30;
     const maxBufferSize = config.maxBufferSize ?? 10000;
 
-    console.log(`Spawning PTY ${config.id} (${config.type}) with shell: ${shell}, cwd: ${config.cwd}`);
+    console.log(
+      `Spawning PTY ${config.id} (${config.type}) with shell: ${shell}, cwd: ${config.cwd}`
+    );
 
     let ptyProcess: pty.IPty;
     try {
       ptyProcess = pty.spawn(shell, [], {
-        name: 'xterm-256color',
+        name: "xterm-256color",
         cols,
         rows,
         cwd: config.cwd,
         env: {
           ...process.env,
           ...config.env,
-          TERM: 'xterm-256color',
-          COLORTERM: 'truecolor',
+          TERM: "xterm-256color",
+          COLORTERM: "truecolor",
         },
       });
     } catch (spawnError) {
@@ -97,6 +117,7 @@ export class PtyFactory extends EventEmitter {
       outputBuffer: [],
       maxBufferSize,
       lastActivity: new Date(),
+      isPlanner: config.isPlanner ?? false,
     };
 
     this.processes.set(config.id, managedPty);
@@ -126,7 +147,7 @@ export class PtyFactory extends EventEmitter {
       return;
     }
 
-    const command = getAgentCommand(managed.type);
+    const command = getAgentCommand(managed.type, managed.isPlanner);
     if (!command) {
       return;
     }
@@ -255,7 +276,7 @@ export class PtyFactory extends EventEmitter {
 
     // Notify via callback and event
     this.onOutput(id, redactedData);
-    this.emit('pty:output', { agentId: id, data: redactedData });
+    this.emit("pty:output", { agentId: id, data: redactedData });
   }
 
   private handleExit(id: string, exitCode: number, signal?: number): void {
