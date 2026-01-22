@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from 'react';
-import type { TaskView, TaskStatus, TaskPriority } from '@nexus/shared';
-import { Bot, ChevronDown, Check } from 'lucide-react';
+import type { TaskView, TaskStatus, TaskPriority, AgentView } from '@nexus/shared';
+import { Bot, ChevronDown, Check, UserX } from 'lucide-react';
 import { PriorityBadge } from './PriorityBadge';
 
 interface TaskRowProps {
   task: TaskView;
+  agents: AgentView[];
   onClick: () => void;
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onPriorityChange: (taskId: string, priority: TaskPriority) => void;
+  onAssigneeChange: (taskId: string, assignedTo: string | null) => void;
 }
 
 const statusOptions: { value: TaskStatus; label: string; color: string; dotColor: string }[] = [
@@ -72,7 +74,7 @@ function InlineDropdown<T extends string, O extends { value: T; label: string }>
             <button
               key={option.value}
               className={`
-                w-full flex items-center gap-2 px-3 py-2 text-left text-[12px]
+                w-full flex items-center justify-start gap-2 px-3 py-2 text-left text-[12px]
                 hover:bg-bg-hover transition-colors
                 ${option.value === value ? 'bg-accent/10' : ''}
               `}
@@ -82,9 +84,9 @@ function InlineDropdown<T extends string, O extends { value: T; label: string }>
                 setIsOpen(false);
               }}
             >
-              {renderOption(option)}
+              <span className="flex-1 flex items-center gap-2">{renderOption(option)}</span>
               {option.value === value && (
-                <Check size={12} className="ml-auto text-accent" />
+                <Check size={12} className="text-accent shrink-0" />
               )}
             </button>
           ))}
@@ -94,13 +96,19 @@ function InlineDropdown<T extends string, O extends { value: T; label: string }>
   );
 }
 
-export function TaskRow({ task, onClick, onStatusChange, onPriorityChange }: TaskRowProps) {
+export function TaskRow({ task, agents, onClick, onStatusChange, onPriorityChange, onAssigneeChange }: TaskRowProps) {
   const priority = task.priority ?? 'medium';
 
   const formattedDate = new Date(task.createdAt).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
   });
+
+  // Create assignee options from agents list
+  const assigneeOptions = [
+    { value: '', label: 'Unassigned' },
+    ...agents.map(agent => ({ value: agent.agentId, label: agent.agentId.slice(0, 12) })),
+  ];
 
   return (
     <tr
@@ -129,7 +137,7 @@ export function TaskRow({ task, onClick, onStatusChange, onPriorityChange }: Tas
       </td>
 
       {/* Status */}
-      <td className="px-4 py-3.5">
+      <td className="px-4 py-3.5 overflow-visible">
         <InlineDropdown
           value={task.status}
           options={statusOptions}
@@ -153,7 +161,7 @@ export function TaskRow({ task, onClick, onStatusChange, onPriorityChange }: Tas
       </td>
 
       {/* Priority */}
-      <td className="px-4 py-3.5">
+      <td className="px-4 py-3.5 overflow-visible">
         <InlineDropdown
           value={priority}
           options={priorityOptions}
@@ -164,15 +172,43 @@ export function TaskRow({ task, onClick, onStatusChange, onPriorityChange }: Tas
       </td>
 
       {/* Assignee */}
-      <td className="px-4 py-3.5">
-        {task.assignedTo ? (
-          <div className="flex items-center gap-2 text-[12px] text-text-secondary">
-            <Bot size={14} className="text-emerald" />
-            <span className="truncate max-w-[100px]">{task.assignedTo.slice(0, 12)}</span>
-          </div>
-        ) : (
-          <span className="text-[12px] text-text-muted">—</span>
-        )}
+      <td className="px-4 py-3.5 overflow-visible">
+        <InlineDropdown
+          value={task.assignedTo ?? ''}
+          options={assigneeOptions}
+          onChange={(newAssignee) => onAssigneeChange(task.taskId, newAssignee || null)}
+          renderValue={(val) => {
+            if (!val) {
+              return (
+                <div className="flex items-center gap-2">
+                  <UserX size={14} className="text-text-muted" />
+                  <span className="text-[12px] text-text-muted">Unassigned</span>
+                </div>
+              );
+            }
+            return (
+              <div className="flex items-center gap-2">
+                <Bot size={14} className="text-emerald" />
+                <span className="text-[12px] text-text-secondary truncate max-w-[80px]">{val.slice(0, 12)}</span>
+              </div>
+            );
+          }}
+          renderOption={(option) => (
+            <div className="flex items-center gap-2">
+              {option.value ? (
+                <>
+                  <Bot size={14} className="text-emerald" />
+                  <span className="text-text-primary">{option.label}</span>
+                </>
+              ) : (
+                <>
+                  <UserX size={14} className="text-text-muted" />
+                  <span className="text-text-muted">{option.label}</span>
+                </>
+              )}
+            </div>
+          )}
+        />
       </td>
 
       {/* Created */}

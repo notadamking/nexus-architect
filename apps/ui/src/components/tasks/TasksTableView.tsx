@@ -1,19 +1,21 @@
-import type { TaskView, TaskStatus, TaskPriority } from '@nexus/shared';
+import type { TaskView, TaskStatus, TaskPriority, AgentView } from '@nexus/shared';
 import { useStore, TasksViewState } from '../../store';
 import { TaskRow } from './TaskRow';
 import { ArrowUp, ArrowDown, Inbox } from 'lucide-react';
 
 interface TasksTableViewProps {
   tasks: TaskView[];
+  agents: AgentView[];
   onTaskClick: (task: TaskView) => void;
   onStatusChange: (taskId: string, status: TaskStatus) => void;
   onPriorityChange: (taskId: string, priority: TaskPriority) => void;
+  onAssigneeChange: (taskId: string, assignedTo: string | null) => void;
 }
 
 type SortField = TasksViewState['sortField'];
 
 const columns: { key: SortField; label: string; width: string }[] = [
-  { key: 'title', label: 'ID', width: 'w-24' },
+  { key: 'taskId', label: 'ID', width: 'w-24' },
   { key: 'title', label: 'Title', width: 'flex-1' },
   { key: 'status', label: 'Status', width: 'w-36' },
   { key: 'priority', label: 'Priority', width: 'w-28' },
@@ -23,9 +25,11 @@ const columns: { key: SortField; label: string; width: string }[] = [
 
 export function TasksTableView({
   tasks,
+  agents,
   onTaskClick,
   onStatusChange,
   onPriorityChange,
+  onAssigneeChange,
 }: TasksTableViewProps) {
   const { sortField, sortDirection } = useStore((s) => s.views.tasksViewState);
   const setTasksSort = useStore((s) => s.setTasksSort);
@@ -64,7 +68,7 @@ export function TasksTableView({
   }
 
   return (
-    <div className="bg-bg-secondary rounded-xl border border-border-subtle overflow-hidden shadow-lg">
+    <div className="bg-bg-secondary rounded-xl border border-border-subtle overflow-visible shadow-lg">
       <table className="w-full">
         <thead>
           <tr className="border-b border-border-subtle bg-bg-tertiary/60">
@@ -91,9 +95,11 @@ export function TasksTableView({
             <TaskRow
               key={task.taskId}
               task={task}
+              agents={agents}
               onClick={() => onTaskClick(task)}
               onStatusChange={onStatusChange}
               onPriorityChange={onPriorityChange}
+              onAssigneeChange={onAssigneeChange}
             />
           ))}
         </tbody>

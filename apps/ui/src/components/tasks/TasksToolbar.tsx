@@ -80,7 +80,7 @@ export function TasksToolbar({ onCreateTask, taskCount }: TasksToolbarProps) {
   return (
     <div className="flex items-center gap-4 px-1 py-1">
       {/* View Toggle */}
-      <div className="flex items-center bg-bg-tertiary rounded-xl p-1 border border-border-subtle">
+      <div className="flex items-center gap-1 bg-bg-tertiary rounded-xl p-1 border border-border-subtle">
         <button
           className={`
             flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] font-medium transition-all duration-200
@@ -111,13 +111,13 @@ export function TasksToolbar({ onCreateTask, taskCount }: TasksToolbarProps) {
 
       {/* Search */}
       <div className="relative flex-1 max-w-sm">
-        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted" />
+        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none" />
         <input
           type="text"
           placeholder="Search tasks..."
           value={filters.searchQuery}
           onChange={(e) => setTasksFilters({ searchQuery: e.target.value })}
-          className="w-full pl-10 pr-4 py-2.5 bg-bg-tertiary border border-border-subtle rounded-xl text-[13px] text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none transition-all"
+          className="w-full pl-11 pr-4 py-2.5 bg-bg-tertiary border border-border-subtle rounded-xl text-[13px] text-text-primary placeholder:text-text-muted focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none transition-all"
         />
         {filters.searchQuery && (
           <button
@@ -156,16 +156,16 @@ export function TasksToolbar({ onCreateTask, taskCount }: TasksToolbarProps) {
             {statusOptions.map((option) => (
               <button
                 key={option.value}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                className="w-full flex items-center justify-start gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
                 onClick={() => toggleStatusFilter(option.value)}
               >
-                <div className={`w-4 h-4 rounded border transition-all ${
+                <div className={`w-4 h-4 rounded border transition-all shrink-0 flex items-center justify-center ${
                   filters.status?.includes(option.value)
                     ? 'bg-accent border-accent'
                     : 'border-border-subtle'
                 }`}>
                   {filters.status?.includes(option.value) && (
-                    <Check size={14} className="text-bg-base" />
+                    <Check size={12} className="text-bg-base" />
                   )}
                 </div>
                 <span className="text-text-primary">{option.label}</span>
@@ -201,16 +201,16 @@ export function TasksToolbar({ onCreateTask, taskCount }: TasksToolbarProps) {
             {priorityOptions.map((option) => (
               <button
                 key={option.value}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
+                className="w-full flex items-center justify-start gap-3 px-4 py-2.5 text-left text-[13px] hover:bg-bg-hover transition-colors"
                 onClick={() => togglePriorityFilter(option.value)}
               >
-                <div className={`w-4 h-4 rounded border transition-all ${
+                <div className={`w-4 h-4 rounded border transition-all shrink-0 flex items-center justify-center ${
                   filters.priority?.includes(option.value)
                     ? 'bg-accent border-accent'
                     : 'border-border-subtle'
                 }`}>
                   {filters.priority?.includes(option.value) && (
-                    <Check size={14} className="text-bg-base" />
+                    <Check size={12} className="text-bg-base" />
                   )}
                 </div>
                 <span className="text-text-primary">{option.label}</span>

@@ -8,6 +8,7 @@ import { TaskEditModal } from './TaskEditModal';
 
 export function TasksView() {
   const tasks = useStore((s) => s.views.tasks);
+  const agents = useStore((s) => s.views.agents);
   const { viewMode, sortField, sortDirection, filters } = useStore((s) => s.views.tasksViewState);
   const sendCommand = useStore((s) => s.sendCommand);
 
@@ -52,6 +53,9 @@ export function TasksView() {
         let comparison = 0;
 
         switch (sortField) {
+          case 'taskId':
+            comparison = a.taskId.localeCompare(b.taskId);
+            break;
           case 'title':
             comparison = a.title.localeCompare(b.title);
             break;
@@ -120,6 +124,18 @@ export function TasksView() {
     }
   };
 
+  const handleAssigneeChange = async (taskId: string, assignedTo: string | null) => {
+    try {
+      await sendCommand({
+        type: 'task:update',
+        taskId,
+        assignedTo,
+      });
+    } catch (error) {
+      console.error('Failed to update task assignee:', error);
+    }
+  };
+
   const handleTaskClick = (task: TaskView) => {
     setEditingTask(task);
   };
@@ -133,11 +149,15 @@ export function TasksView() {
     if (!editingTask) return;
 
     try {
-      // For now, we update priority through the modal
-      // Title/description updates would require a different command
-      if (data.priority !== editingTask.priority) {
-        await handlePriorityChange(editingTask.taskId, data.priority);
-      }
+      // Update all task fields
+      await sendCommand({
+        type: 'task:update',
+        taskId: editingTask.taskId,
+        title: data.title,
+        description: data.description,
+        acceptanceCriteria: data.acceptanceCriteria,
+        priority: data.priority,
+      });
       setEditingTask(null);
     } catch (error) {
       console.error('Failed to update task:', error);
@@ -159,9 +179,11 @@ export function TasksView() {
         {viewMode === 'table' ? (
           <TasksTableView
             tasks={filteredTasks}
+            agents={agents}
             onTaskClick={handleTaskClick}
             onStatusChange={handleStatusChange}
             onPriorityChange={handlePriorityChange}
+            onAssigneeChange={handleAssigneeChange}
           />
         ) : (
           <TasksKanbanView
@@ -176,6 +198,7 @@ export function TasksView() {
       {/* Create Modal */}
       {showCreateModal && (
         <TaskEditModal
+          agents={agents}
           onSubmit={handleCreateTask}
           onCancel={() => setShowCreateModal(false)}
         />
@@ -185,10 +208,12 @@ export function TasksView() {
       {editingTask && (
         <TaskEditModal
           task={editingTask}
+          agents={agents}
           onSubmit={handleUpdateTask}
           onCancel={() => setEditingTask(null)}
           onStatusChange={handleStatusChange}
           onPriorityChange={handlePriorityChange}
+          onAssigneeChange={handleAssigneeChange}
         />
       )}
     </div>

@@ -105,7 +105,7 @@ export type CenterView = 'workspace' | 'file' | 'tasks' | 'knowledge';
 // Tasks View State
 export interface TasksViewState {
   viewMode: 'table' | 'kanban';
-  sortField: 'title' | 'status' | 'priority' | 'createdAt' | 'assignedTo';
+  sortField: 'taskId' | 'title' | 'status' | 'priority' | 'createdAt' | 'assignedTo';
   sortDirection: 'asc' | 'desc';
   filters: {
     status: TaskStatus[] | null;
