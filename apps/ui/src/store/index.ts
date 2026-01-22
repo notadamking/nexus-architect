@@ -357,7 +357,7 @@ export const useStore = create<StoreState>((set, get) => ({
             sortField: uiConfig.tasksView?.sortField ?? s.views.tasksViewState.sortField,
             sortDirection: uiConfig.tasksView?.sortDirection ?? s.views.tasksViewState.sortDirection,
           } : s.views.tasksViewState,
-          selectedKnowledgeId: s.views.selectedKnowledgeId,
+          selectedKnowledgeId: applyConfig ? uiConfig.selections?.knowledgeEntryId ?? s.views.selectedKnowledgeId : s.views.selectedKnowledgeId,
           expandedSections: s.views.expandedSections,
         },
         connection: { ...s.connection, lastSeq },

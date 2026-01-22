@@ -21,6 +21,7 @@ export function useConfigPersistence() {
   const tasksViewState = useStore((s) => s.views.tasksViewState);
   const selectedAgentId = useStore((s) => s.views.selectedAgentId);
   const selectedChannelId = useStore((s) => s.views.selectedChannelId);
+  const selectedKnowledgeId = useStore((s) => s.views.selectedKnowledgeId);
   const timelineExpanded = useStore((s) => s.views.timelineExpanded);
   const openFiles = useStore((s) => s.views.openFiles);
   const activeFilePath = useStore((s) => s.views.activeFilePath);
@@ -70,6 +71,7 @@ export function useConfigPersistence() {
             selections: {
               agentId: selectedAgentId,
               channelId: selectedChannelId,
+              knowledgeEntryId: selectedKnowledgeId,
             },
             openFilePaths: openFiles.map((f) => f.path),
             activeFilePath,
@@ -94,6 +96,7 @@ export function useConfigPersistence() {
     tasksViewState.sortDirection,
     selectedAgentId,
     selectedChannelId,
+    selectedKnowledgeId,
     timelineExpanded,
     openFiles,
     activeFilePath,

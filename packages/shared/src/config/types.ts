@@ -89,6 +89,7 @@ export const UIConfigSchema = z.object({
   selections: z.object({
     agentId: z.string().nullable().default(null),
     channelId: z.string().nullable().default(null),
+    knowledgeEntryId: z.string().nullable().default(null),
   }).default({}),
 
   // Open files (paths only - content is loaded on demand)

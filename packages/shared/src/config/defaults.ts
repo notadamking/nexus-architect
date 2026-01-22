@@ -91,6 +91,7 @@ export const DEFAULT_UI_CONFIG: UIConfig = {
   selections: {
     agentId: null,
     channelId: null,
+    knowledgeEntryId: null,
   },
   openFilePaths: [],
   activeFilePath: null,
