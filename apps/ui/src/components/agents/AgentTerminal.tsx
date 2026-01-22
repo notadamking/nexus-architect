@@ -16,6 +16,7 @@ interface AgentTerminalProps {
 export function AgentTerminal({ agent, onClose, showHeader = true }: AgentTerminalProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const [isAttached, setIsAttached] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const terminalRef = useRef<HTMLDivElement>(null);
   const xtermRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -171,6 +172,135 @@ export function AgentTerminal({ agent, onClose, showHeader = true }: AgentTermin
     onClose?.();
   }, [onClose]);
 
+  // Drag and drop handlers for file path insertion
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    setIsDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+  }, []);
+
+  const handleDrop = useCallback(async (e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+
+    const paths: string[] = [];
+    const droppedFiles = e.dataTransfer.files;
+
+    // Debug: log available data types
+    console.log('[AgentTerminal] Drop event - available types:', Array.from(e.dataTransfer.types));
+    console.log('[AgentTerminal] Files count:', droppedFiles.length);
+
+    // Try to get file paths from different sources
+    // 1. Check for File objects with path property (Electron environment)
+    for (let i = 0; i < droppedFiles.length; i++) {
+      const file = droppedFiles[i] as File & { path?: string };
+      console.log('[AgentTerminal] File:', file.name, 'path:', file.path);
+      if (file.path) {
+        paths.push(file.path);
+      }
+    }
+
+    // 2. Try text/uri-list (file:// URIs from Finder/Explorer)
+    if (paths.length === 0) {
+      const uriList = e.dataTransfer.getData('text/uri-list');
+      console.log('[AgentTerminal] text/uri-list:', uriList);
+      if (uriList) {
+        const uris = uriList.split(/[\r\n]+/).filter((line) => line && !line.startsWith('#'));
+        for (const uri of uris) {
+          const trimmedUri = uri.trim();
+          if (trimmedUri.startsWith('file://')) {
+            try {
+              const url = new URL(trimmedUri);
+              paths.push(decodeURIComponent(url.pathname));
+            } catch {
+              // Invalid URI, skip
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Try text/plain as fallback (might contain file paths)
+    if (paths.length === 0) {
+      const plainText = e.dataTransfer.getData('text/plain');
+      console.log('[AgentTerminal] text/plain:', plainText);
+      if (plainText) {
+        const lines = plainText.split(/[\r\n]+/).map((l) => l.trim()).filter(Boolean);
+        for (const line of lines) {
+          if (line.startsWith('/') || /^[a-zA-Z]:[/\\]/.test(line)) {
+            paths.push(line);
+          } else if (line.startsWith('file://')) {
+            try {
+              const url = new URL(line);
+              paths.push(decodeURIComponent(url.pathname));
+            } catch {
+              // Invalid URL
+            }
+          }
+        }
+      }
+    }
+
+    console.log('[AgentTerminal] Extracted paths:', paths);
+
+    // If we have paths, send them directly
+    if (paths.length > 0) {
+      ws.send(JSON.stringify({
+        type: 'pty:file-drop',
+        agentId: agent.agentId,
+        paths,
+      }));
+      return;
+    }
+
+    // Fallback: read file content and upload to backend
+    // This works when browser doesn't provide file paths (security restriction)
+    if (droppedFiles.length > 0) {
+      console.log('[AgentTerminal] No paths available, uploading file content...');
+
+      const fileData: Array<{ name: string; content: string; size: number }> = [];
+
+      for (let i = 0; i < droppedFiles.length; i++) {
+        const file = droppedFiles[i];
+        try {
+          // Read file as ArrayBuffer and convert to base64
+          const buffer = await file.arrayBuffer();
+          const base64 = btoa(
+            new Uint8Array(buffer).reduce((data, byte) => data + String.fromCharCode(byte), '')
+          );
+          fileData.push({
+            name: file.name,
+            content: base64,
+            size: file.size,
+          });
+          console.log(`[AgentTerminal] Read file: ${file.name} (${file.size} bytes)`);
+        } catch (err) {
+          console.error(`[AgentTerminal] Failed to read file ${file.name}:`, err);
+        }
+      }
+
+      if (fileData.length > 0) {
+        ws.send(JSON.stringify({
+          type: 'pty:file-drop',
+          agentId: agent.agentId,
+          files: fileData,
+        }));
+      }
+    } else {
+      console.warn('[AgentTerminal] No files or paths to send');
+    }
+  }, [ws, agent.agentId]);
+
   return (
     <div
       className={`flex flex-col bg-bg-primary border border-border-subtle rounded-lg overflow-hidden font-mono shadow-lg ${
@@ -216,9 +346,21 @@ export function AgentTerminal({ agent, onClose, showHeader = true }: AgentTermin
 
       {isExpanded && (
         <div
-          className={`flex-1 min-h-[200px] bg-[#0d1117] p-2 ${!showHeader ? 'min-h-0 h-full' : ''} [&_.xterm]:h-full [&_.xterm-viewport]:!overflow-y-auto [&_.xterm-screen]:h-full [&_.xterm-viewport]:scrollbar-thin [&_.xterm-selection_div]:!bg-[rgba(38,79,120,0.5)]`}
+          className={`flex-1 min-h-[200px] bg-[#0d1117] p-2 relative ${!showHeader ? 'min-h-0 h-full' : ''} [&_.xterm]:h-full [&_.xterm-viewport]:!overflow-y-auto [&_.xterm-screen]:h-full [&_.xterm-viewport]:scrollbar-thin [&_.xterm-selection_div]:!bg-[rgba(38,79,120,0.5)]`}
           ref={terminalRef}
-        />
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          {/* Drop zone overlay */}
+          {isDragOver && (
+            <div className="absolute inset-0 bg-accent/20 border-2 border-dashed border-accent rounded-sm flex items-center justify-center z-10 pointer-events-none">
+              <span className="text-accent-light text-sm font-medium px-3 py-1.5 bg-bg-elevated/90 rounded">
+                Drop files to insert path
+              </span>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );

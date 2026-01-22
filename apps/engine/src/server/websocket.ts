@@ -1,4 +1,7 @@
 import type { WebSocket } from 'ws';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import * as os from 'node:os';
 import type { Engine } from '../engine.js';
 import type {
   WsMessage,
@@ -10,6 +13,7 @@ import type {
   PtyInputMessage,
   PtyResizeMessage,
   PtyOutputMessage,
+  PtyFileDropMessage,
   LSPMessage,
   LSPStatusResponse,
 } from '@nexus/shared';
@@ -227,6 +231,11 @@ async function handleMessage(
       break;
     }
 
+    case 'pty:file-drop': {
+      handlePtyFileDrop(socket, engine, message as PtyFileDropMessage);
+      break;
+    }
+
     case 'lsp:message': {
       handleLSPMessage(socket, message as LSPMessage);
       break;
@@ -352,6 +361,92 @@ function handlePtyResize(
     socket.send(JSON.stringify({
       type: 'error',
       code: 'PTY_RESIZE_ERROR',
+      message: String(error),
+    }));
+  }
+}
+
+// Directory for saving dropped files
+const DROPS_DIR = path.join(os.tmpdir(), 'nexus-drops');
+
+// Ensure drops directory exists
+function ensureDropsDir(): void {
+  if (!fs.existsSync(DROPS_DIR)) {
+    fs.mkdirSync(DROPS_DIR, { recursive: true });
+  }
+}
+
+/**
+ * Handle file drop into PTY terminal.
+ * Either writes existing file paths or saves uploaded files and writes their paths.
+ */
+async function handlePtyFileDrop(
+  socket: WebSocket,
+  engine: Engine,
+  message: PtyFileDropMessage
+): Promise<void> {
+  const { agentId, paths, files } = message;
+
+  const handler = getPtyHandler(engine, agentId);
+  if (!handler) {
+    socket.send(JSON.stringify({
+      type: 'error',
+      code: 'AGENT_NOT_FOUND',
+      message: `Agent or planner ${agentId} not found`,
+    }));
+    return;
+  }
+
+  const finalPaths: string[] = [];
+
+  // Handle direct paths (from Electron or text drops)
+  if (paths && paths.length > 0) {
+    finalPaths.push(...paths);
+  }
+
+  // Handle uploaded file content (browser fallback)
+  if (files && files.length > 0) {
+    ensureDropsDir();
+
+    for (const file of files) {
+      try {
+        // Generate unique filename to avoid collisions
+        const timestamp = Date.now();
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const filePath = path.join(DROPS_DIR, `${timestamp}-${safeName}`);
+
+        // Decode base64 and write file
+        const buffer = Buffer.from(file.content, 'base64');
+        fs.writeFileSync(filePath, buffer);
+
+        finalPaths.push(filePath);
+        console.log(`[pty:file-drop] Saved dropped file: ${filePath} (${file.size} bytes)`);
+      } catch (err) {
+        console.error(`[pty:file-drop] Failed to save file ${file.name}:`, err);
+      }
+    }
+  }
+
+  if (finalPaths.length === 0) {
+    return;
+  }
+
+  try {
+    // Quote paths that contain spaces and join with space
+    const quotedPaths = finalPaths.map((p: string) => {
+      if (p.includes(' ') || p.includes('\t')) {
+        // Use double quotes and escape any existing double quotes
+        return `"${p.replace(/"/g, '\\"')}"`;
+      }
+      return p;
+    });
+
+    // Write the paths to the terminal (space-separated)
+    await handler.writeInput(quotedPaths.join(' '));
+  } catch (error) {
+    socket.send(JSON.stringify({
+      type: 'error',
+      code: 'PTY_FILE_DROP_ERROR',
       message: String(error),
     }));
   }

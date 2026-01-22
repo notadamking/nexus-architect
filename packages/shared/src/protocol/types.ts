@@ -19,6 +19,7 @@ export const WsMessageTypeSchema = z.enum([
   'pty:output',
   'pty:input',
   'pty:resize',
+  'pty:file-drop',
   // LSP messages
   'lsp:message',
   'lsp:status',
@@ -175,6 +176,19 @@ export interface PtyResizeMessage {
   rows: number;
 }
 
+export interface PtyFileDropMessage {
+  type: 'pty:file-drop';
+  agentId: string;
+  /** Array of absolute file paths that were dropped (when available) */
+  paths?: string[];
+  /** Array of files with content (fallback when paths not available) */
+  files?: Array<{
+    name: string;
+    content: string; // Base64 encoded
+    size: number;
+  }>;
+}
+
 // LSP (Language Server Protocol) messages
 export interface LSPJsonRpcMessage {
   jsonrpc: '2.0';
@@ -265,6 +279,7 @@ export type WsMessage =
   | PtyOutputMessage
   | PtyInputMessage
   | PtyResizeMessage
+  | PtyFileDropMessage
   | LSPMessage
   | LSPStatusRequest
   | LSPStatusResponse
